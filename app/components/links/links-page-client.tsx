@@ -278,6 +278,10 @@ export function LinksPageClient() {
         </div>
       </section>
 
+      <p className="rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3 py-2 text-xs text-foreground/60">
+        {t("links.translationHint")}
+      </p>
+
       <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
         <h2 className="text-sm font-semibold text-foreground">{t("links.profile")}</h2>
 

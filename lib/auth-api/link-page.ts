@@ -1,10 +1,22 @@
 import { authApiJson } from "./client";
 
+export type LinkPageTitleTranslation = {
+  lang: string;
+  title: string;
+};
+
+export type LinkPageTranslation = {
+  lang: string;
+  title: string;
+  bio: string;
+};
+
 export type LinkPageLink = {
   id: string;
   title: string;
   url: string;
   enabled: boolean;
+  translations?: LinkPageTitleTranslation[];
 };
 
 export type LinkPageThemeOption = {
@@ -22,8 +34,11 @@ export type RestaurantLinkPageResponse = {
   themeId: string;
   customDomain: string | null;
   links: LinkPageLink[];
+  translations: LinkPageTranslation[];
+  translationLangs: string[];
   updatedAt: string | null;
   options: LinkPageThemeOption[];
+  translationSync?: { synced: boolean };
 };
 
 export type RestaurantLinkPageInput = {
@@ -34,6 +49,7 @@ export type RestaurantLinkPageInput = {
   themeId: string;
   customDomain: string | null;
   links: LinkPageLink[];
+  translations?: LinkPageTranslation[];
 };
 
 export async function getRestaurantLinkPageWithAuthServer(

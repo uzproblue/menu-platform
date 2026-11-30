@@ -122,6 +122,8 @@ export async function PUT(req: Request) {
     bio: result.data.bio,
     avatarUrl: result.data.avatarUrl,
     themeId: result.data.themeId,
+    translationLangs: result.data.translationLangs ?? [],
+    translations: result.data.translations ?? [],
     links: result.data.links,
     customDomain: result.data.customDomain,
     previousCustomDomain:

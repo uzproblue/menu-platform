@@ -2005,4 +2005,6 @@ export const enMessages: Messages = {
   "links.empty": "No links yet. Add your menu, Instagram, delivery, or booking.",
   "links.linkTitle": "Link title",
   "links.linkEnabled": "Show link",
+  "links.translationHint":
+    "Guest languages follow your locations’ translation languages. Title, bio, and link titles are auto-translated on save (same AI flow as the menu).",
 };

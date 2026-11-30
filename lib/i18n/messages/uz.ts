@@ -2008,4 +2008,6 @@ export const uzMessages: Messages = {
   "links.empty": "Hali havola yo‘q. Menyuni, Instagram, yetkazib berish yoki bronni qo‘shing.",
   "links.linkTitle": "Havola nomi",
   "links.linkEnabled": "Havolani ko‘rsatish",
+  "links.translationHint":
+    "Mehmon tillari joylashuvlarning tarjima tillariga amal qiladi. Sarlavha, bio va havola nomlari saqlashda avtomatik tarjima qilinadi (menyudagi kabi).",
 };
