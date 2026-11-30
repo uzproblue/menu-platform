@@ -114,7 +114,9 @@ export async function syncLinksDomainKV({
   const accountId =
     process.env.CLOUDFLARE_ACCOUNT_ID?.trim() ||
     process.env.CF_ACCOUNT_ID?.trim();
-  const kvNamespaceId = process.env.LINKS_DOMAINS_KV_ID?.trim();
+  const kvNamespaceId =
+    process.env.LINKS_DOMAINS_KV_ID?.trim() ||
+    "a1b746a188924bc09c9428b103e2f781";
 
   if (apiToken && accountId && kvNamespaceId) {
     try {
