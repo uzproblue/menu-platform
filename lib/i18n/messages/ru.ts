@@ -88,6 +88,7 @@ export const ruMessages: Messages = {
   "nav.unassigned": "Нераспределённое",
   "nav.constructors": "Конструкторы блюд",
   "nav.restaurants": "Рестораны",
+  "nav.links": "Ссылки",
 
   "constructors.title": "Конструкторы блюд",
   "constructors.pageHint": "Сборщики по фиксированной цене для зала и доставки.",
@@ -1998,4 +1999,37 @@ export const ruMessages: Messages = {
   "stories.titleRequired": "Добавьте заголовок хотя бы на одном языке.",
   "stories.productsRequired": "Выберите хотя бы один продукт.",
   "stories.locationsRequired": "Выберите хотя бы одну локацию.",
+
+  "links.title": "Страница ссылок",
+  "links.subtitle":
+    "Публичная страница в стиле Linktree для ресторана. Поделитесь URL или подключите свой домен.",
+  "links.loading": "Загрузка страницы ссылок…",
+  "links.loadError": "Не удалось загрузить настройки страницы ссылок.",
+  "links.saveError": "Не удалось сохранить страницу ссылок.",
+  "links.saved": "Страница ссылок сохранена и опубликована.",
+  "links.savedExportWarn":
+    "Сохранено, но публикация в CDN могла не пройти. Попробуйте ещё раз.",
+  "links.saving": "Сохранение…",
+  "links.enabled": "Опубликовать страницу ссылок",
+  "links.publicUrl": "Публичный URL",
+  "links.publicUrlMissing":
+    "Задайте LINKS_PUBLIC_BASE_URL на menu-platform, чтобы показать ссылку.",
+  "links.slugLabel": "Slug",
+  "links.customDomain": "Свой домен",
+  "links.customDomainHint":
+    "Необязательно. Укажите DNS CNAME на Worker ссылок (Cloudflare custom hostname), например links.myrestaurant.com.",
+  "links.profile": "Профиль",
+  "links.displayTitle": "Отображаемое имя",
+  "links.bio": "Описание",
+  "links.theme": "Тема",
+  "links.themeDefault": "По умолчанию",
+  "links.avatarUpload": "Загрузить аватар",
+  "links.avatarUploading": "Загрузка…",
+  "links.avatarRemove": "Удалить аватар",
+  "links.avatarUploadError": "Не удалось загрузить аватар.",
+  "links.links": "Ссылки",
+  "links.addLink": "Добавить ссылку",
+  "links.empty": "Пока нет ссылок. Добавьте меню, Instagram, доставку или бронирование.",
+  "links.linkTitle": "Название ссылки",
+  "links.linkEnabled": "Показывать ссылку",
 };

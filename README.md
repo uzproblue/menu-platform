@@ -60,6 +60,27 @@ For local `pnpm dev`, set `MENU_URL` or `NEXT_PUBLIC_MENU_URL` in `.env`. For pr
 
 If neither build nor runtime `MENU_URL` is set, QR falls back to `window.location.origin` (the platform host).
 
+## Restaurant links page (`LINKS_PUBLIC_BASE_URL`)
+
+Staff edit the Linktree-style page at **`/links`**. Saves write `links-public/v1/{restaurantId}.json` to R2 (Brotli JSON, same pattern as location exports), purge that CDN URL, and sync **`LINKS_DOMAINS`** KV:
+
+- `host` / `www.host` → `restaurantId` (custom domain → flat `/` on **menu-links**)
+- `slug:{slug}` → `restaurantId` (shared host `/{slug}`)
+
+| Variable | Purpose |
+|----------|---------|
+| `LINKS_PUBLIC_BASE_URL` | Share URL origin shown in the editor (e.g. `https://links.loyaltering.online`) |
+| `LINKS_DOMAINS` KV binding | Same namespace id as **menu-links** |
+| `LINKS_DOMAINS_KV_ID` | Optional REST fallback when the KV binding is unavailable (local/dev) |
+
+Create the namespace once, then set the real id in both `menu-platform/wrangler.jsonc` and `menu-links/wrangler.jsonc`:
+
+```bash
+wrangler kv namespace create LINKS_DOMAINS
+```
+
+Run menu-server migration **`0037_restaurant_link_page`** before using the editor. Public CDN must allow anonymous read for prefix `links-public/v1/`.
+
 ## menu-server (API backend)
 
 Server-side code calls **menu-server** via the Cloudflare **`MENU_SERVER` service binding** when running on Workers (see [`wrangler.jsonc`](wrangler.jsonc)). If the binding is missing (for example during plain `next dev`), it falls back to **`AUTH_API_BASE_URL`** over HTTP.

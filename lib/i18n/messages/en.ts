@@ -89,6 +89,7 @@ export const enMessages: Messages = {
   "nav.unassigned": "Unassigned",
   "nav.constructors": "Meal constructors",
   "nav.restaurants": "Restaurants",
+  "nav.links": "Links",
 
   "constructors.title": "Meal constructors",
   "constructors.pageHint": "Fixed-price builders guests use in dine-in and delivery.",
@@ -1971,4 +1972,37 @@ export const enMessages: Messages = {
   "stories.titleRequired": "Add a title in at least one language.",
   "stories.productsRequired": "Select at least one product.",
   "stories.locationsRequired": "Select at least one location.",
+
+  "links.title": "Links page",
+  "links.subtitle":
+    "A public Linktree-style page for your restaurant. Share the URL or connect a custom domain.",
+  "links.loading": "Loading links page…",
+  "links.loadError": "Could not load links page settings.",
+  "links.saveError": "Could not save links page.",
+  "links.saved": "Links page saved and published.",
+  "links.savedExportWarn":
+    "Saved, but publishing to CDN may have failed. Try saving again.",
+  "links.saving": "Saving…",
+  "links.enabled": "Publish links page",
+  "links.publicUrl": "Public URL",
+  "links.publicUrlMissing":
+    "Set LINKS_PUBLIC_BASE_URL on menu-platform to show the share link.",
+  "links.slugLabel": "Slug",
+  "links.customDomain": "Custom domain",
+  "links.customDomainHint":
+    "Optional. Point a DNS CNAME at the links Worker (Cloudflare custom hostname), e.g. links.myrestaurant.com.",
+  "links.profile": "Profile",
+  "links.displayTitle": "Display name",
+  "links.bio": "Bio",
+  "links.theme": "Theme pack",
+  "links.themeDefault": "Default",
+  "links.avatarUpload": "Upload avatar",
+  "links.avatarUploading": "Uploading…",
+  "links.avatarRemove": "Remove avatar",
+  "links.avatarUploadError": "Avatar upload failed.",
+  "links.links": "Links",
+  "links.addLink": "Add link",
+  "links.empty": "No links yet. Add your menu, Instagram, delivery, or booking.",
+  "links.linkTitle": "Link title",
+  "links.linkEnabled": "Show link",
 };

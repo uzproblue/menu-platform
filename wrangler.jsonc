@@ -45,6 +45,12 @@
 		{
 			"binding": "DELIVERY_DOMAINS",
 			"id": "085be29251ec493881cd12f6c0b699ba"
+		},
+		{
+			// Create with: wrangler kv namespace create LINKS_DOMAINS
+			// Then set id here and LINKS_DOMAINS_KV_ID for REST fallback in local/dev.
+			"binding": "LINKS_DOMAINS",
+			"id": "00000000000000000000000000000000"
 		}
 	],
 	// Auth: set in dashboard or `wrangler secret put` / vars — do not use localhost in production:

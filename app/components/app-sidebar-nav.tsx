@@ -29,6 +29,11 @@ const topLinks: Array<{
     match: (p) => p.startsWith("/restaurants"),
   },
   {
+    href: "/links",
+    labelKey: "nav.links",
+    match: (p) => p.startsWith("/links"),
+  },
+  {
     href: "/seasonal-menus",
     labelKey: "nav.seasonalMenus",
     match: (p) => p.startsWith("/seasonal-menus"),

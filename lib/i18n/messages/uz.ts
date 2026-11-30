@@ -88,6 +88,7 @@ export const uzMessages: Messages = {
   "nav.unassigned": "Taqsimlanmagan",
   "nav.constructors": "Taom konstruktorlari",
   "nav.restaurants": "Restoranlar",
+  "nav.links": "Havolalar",
 
   "constructors.title": "Taom konstruktorlari",
   "constructors.pageHint": "Zal va yetkazib berish uchun belgilangan narxdagi yig‘uvchilar.",
@@ -1974,4 +1975,37 @@ export const uzMessages: Messages = {
   "stories.titleRequired": "Kamida bitta tilda sarlavha qo'shing.",
   "stories.productsRequired": "Kamida bitta mahsulot tanlang.",
   "stories.locationsRequired": "Kamida bitta joy tanlang.",
+
+  "links.title": "Havolalar sahifasi",
+  "links.subtitle":
+    "Restoran uchun Linktree uslubidagi ommaviy sahifa. URL ulashing yoki maxsus domen ulang.",
+  "links.loading": "Havolalar sahifasi yuklanmoqda…",
+  "links.loadError": "Havolalar sozlamalarini yuklab bo‘lmadi.",
+  "links.saveError": "Havolalar sahifasini saqlab bo‘lmadi.",
+  "links.saved": "Havolalar sahifasi saqlandi va nashr qilindi.",
+  "links.savedExportWarn":
+    "Saqlandi, lekin CDN nashri muvaffaqiyatsiz bo‘lishi mumkin. Qayta urinib ko‘ring.",
+  "links.saving": "Saqlanmoqda…",
+  "links.enabled": "Havolalar sahifasini nashr qilish",
+  "links.publicUrl": "Ommaviy URL",
+  "links.publicUrlMissing":
+    "Ulashish havolasini ko‘rsatish uchun menu-platformda LINKS_PUBLIC_BASE_URL ni o‘rnating.",
+  "links.slugLabel": "Slug",
+  "links.customDomain": "Maxsus domen",
+  "links.customDomainHint":
+    "Ixtiyoriy. DNS CNAME ni links Worker ga yo‘naltiring (Cloudflare custom hostname), masalan links.myrestaurant.com.",
+  "links.profile": "Profil",
+  "links.displayTitle": "Ko‘rsatiladigan nom",
+  "links.bio": "Bio",
+  "links.theme": "Mavzu",
+  "links.themeDefault": "Standart",
+  "links.avatarUpload": "Avatar yuklash",
+  "links.avatarUploading": "Yuklanmoqda…",
+  "links.avatarRemove": "Avatarni olib tashlash",
+  "links.avatarUploadError": "Avatar yuklanmadi.",
+  "links.links": "Havolalar",
+  "links.addLink": "Havola qo‘shish",
+  "links.empty": "Hali havola yo‘q. Menyuni, Instagram, yetkazib berish yoki bronni qo‘shing.",
+  "links.linkTitle": "Havola nomi",
+  "links.linkEnabled": "Havolani ko‘rsatish",
 };
