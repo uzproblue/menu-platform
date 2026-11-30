@@ -1996,6 +1996,8 @@ export const enMessages: Messages = {
   "links.bio": "Bio",
   "links.theme": "Theme pack",
   "links.themeDefault": "Default",
+  "links.themeMaxcreme": "Max Cream",
+
   "links.avatarUpload": "Upload avatar",
   "links.avatarUploading": "Uploading…",
   "links.avatarRemove": "Remove avatar",

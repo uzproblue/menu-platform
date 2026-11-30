@@ -2023,6 +2023,8 @@ export const ruMessages: Messages = {
   "links.bio": "Описание",
   "links.theme": "Тема",
   "links.themeDefault": "По умолчанию",
+  "links.themeMaxcreme": "Max Cream",
+
   "links.avatarUpload": "Загрузить аватар",
   "links.avatarUploading": "Загрузка…",
   "links.avatarRemove": "Удалить аватар",

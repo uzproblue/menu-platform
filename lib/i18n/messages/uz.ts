@@ -1999,6 +1999,8 @@ export const uzMessages: Messages = {
   "links.bio": "Bio",
   "links.theme": "Mavzu",
   "links.themeDefault": "Standart",
+  "links.themeMaxcreme": "Max Cream",
+
   "links.avatarUpload": "Avatar yuklash",
   "links.avatarUploading": "Yuklanmoqda…",
   "links.avatarRemove": "Avatarni olib tashlash",
