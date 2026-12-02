@@ -41,7 +41,8 @@ export type LoyaltySegmentKey =
   | "lapsed"
   | "hibernating"
   | "birthday_this_week"
-  | "high_balance";
+  | "high_balance"
+  | "legacy_members";
 
 export type LoyaltySegmentSummary = {
   key: LoyaltySegmentKey | string;

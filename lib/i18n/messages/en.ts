@@ -1881,6 +1881,9 @@ export const enMessages: Messages = {
     "Members with a birthday in the next 7 days.",
   "loyalty.segment.high_balance": "High balance",
   "loyalty.segment.high_balanceDesc": "Members sitting on unused points.",
+  "loyalty.segment.legacy_members": "Legacy members",
+  "loyalty.segment.legacy_membersDesc":
+    "Imported from the previous database and not yet verified via WhatsApp or Telegram. Excluded from RFM segmentation until they confirm their phone.",
 
   "stories.pageTitle": "Stories & offers",
   "stories.pageSubtitle":

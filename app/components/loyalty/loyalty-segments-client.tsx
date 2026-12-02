@@ -136,6 +136,8 @@ function toneForSegment(key: string): string {
       return "bg-violet-500/15 text-violet-800 dark:text-violet-300";
     case "high_balance":
       return "bg-foreground/10 text-foreground/80";
+    case "legacy_members":
+      return "bg-stone-500/15 text-stone-700 dark:text-stone-300";
     default:
       return "bg-foreground/10 text-foreground/70";
   }

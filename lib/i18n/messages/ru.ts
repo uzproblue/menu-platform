@@ -1908,6 +1908,9 @@ export const ruMessages: Messages = {
     "Участники с днём рождения в ближайшие 7 дней.",
   "loyalty.segment.high_balance": "Высокий баланс",
   "loyalty.segment.high_balanceDesc": "Участники с неиспользованными баллами.",
+  "loyalty.segment.legacy_members": "Гости из старой базы",
+  "loyalty.segment.legacy_membersDesc":
+    "Импортированы из прежней базы ресторана и ещё не подтвердили номер через WhatsApp или Telegram. Не участвуют в RFM-сегментации и автоматических рекомендациях, пока не пройдут верификацию.",
 
   "stories.pageTitle": "Stories и предложения",
   "stories.pageSubtitle":

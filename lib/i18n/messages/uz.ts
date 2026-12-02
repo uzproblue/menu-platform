@@ -1884,6 +1884,9 @@ export const uzMessages: Messages = {
     "Keyingi 7 kunda tug'ilgan kuni bo'lgan a'zolar.",
   "loyalty.segment.high_balance": "Yuqori balans",
   "loyalty.segment.high_balanceDesc": "Ishlatilmagan ballari bor a'zolar.",
+  "loyalty.segment.legacy_members": "Eski bazadagi mehmonlar",
+  "loyalty.segment.legacy_membersDesc":
+    "Restoranning avvalgi bazasidan import qilingan va hali WhatsApp yoki Telegram orqali raqamini tasdiqlamagan mehmonlar. Tasdiqlanmaguncha RFM-segmentatsiyada qatnashmaydi.",
 
   "stories.pageTitle": "Stories va takliflar",
   "stories.pageSubtitle":
