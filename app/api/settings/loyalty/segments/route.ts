@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth-options";
 import { listSegmentsWithAuthServer } from "@/lib/loyalty-api";
 import { requireLoyaltyRestaurantAccess } from "@/lib/loyalty-api/restaurant-access";
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   const token = session?.accessToken;
   if (!token) {
@@ -18,7 +18,11 @@ export async function GET() {
       { status: access.status },
     );
   }
-  const result = await listSegmentsWithAuthServer(token, access.restaurantId);
+  const { searchParams } = new URL(req.url);
+  const today = searchParams.get("today")?.trim() || undefined;
+  const result = await listSegmentsWithAuthServer(token, access.restaurantId, {
+    today,
+  });
   if (!result.ok) {
     return NextResponse.json(
       { error: result.error, message: result.message },

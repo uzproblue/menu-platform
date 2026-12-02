@@ -10,9 +10,13 @@ import type {
 export async function listSegmentsWithAuthServer(
   accessToken: string,
   restaurantId: string | undefined,
+  params: { today?: string } = {},
 ) {
+  const search = new URLSearchParams();
+  if (params.today) search.set("today", params.today);
+  const qs = search.toString();
   return loyaltyApiJson<SegmentsListResponse>({
-    path: "/api/admin/segments",
+    path: `/api/admin/segments${qs ? `?${qs}` : ""}`,
     method: "GET",
     accessToken,
     restaurantId,
@@ -24,11 +28,12 @@ export async function listSegmentMembersWithAuthServer(
   accessToken: string,
   restaurantId: string | undefined,
   segmentKey: string,
-  params: { page?: number; limit?: number } = {},
+  params: { page?: number; limit?: number; today?: string } = {},
 ) {
   const search = new URLSearchParams();
   if (params.page != null) search.set("page", String(params.page));
   if (params.limit != null) search.set("limit", String(params.limit));
+  if (params.today) search.set("today", params.today);
   const qs = search.toString();
   return loyaltyApiJson<SegmentMembersResponse>({
     path: `/api/admin/segments/${encodeURIComponent(segmentKey)}/members${qs ? `?${qs}` : ""}`,

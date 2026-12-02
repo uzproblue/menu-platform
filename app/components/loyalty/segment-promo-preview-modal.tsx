@@ -14,6 +14,14 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
+function localTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function formatBirthday(iso: string | null | undefined, locale: string): string | null {
   if (!iso?.trim()) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -23,6 +31,7 @@ function formatBirthday(iso: string | null | undefined, locale: string): string 
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -84,8 +93,9 @@ export function SegmentPromoPreviewModal({
       setLoading(true);
       setError(null);
       try {
+        const today = localTodayIso();
         const res = await fetch(
-          `/api/settings/loyalty/segments/${encodeURIComponent(segmentKey)}/members?page=${pageNum}&limit=${PAGE_SIZE}`,
+          `/api/settings/loyalty/segments/${encodeURIComponent(segmentKey)}/members?page=${pageNum}&limit=${PAGE_SIZE}&today=${encodeURIComponent(today)}`,
           { cache: "no-store" },
         );
         if (!res.ok) {

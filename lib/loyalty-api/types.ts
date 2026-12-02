@@ -68,6 +68,7 @@ export type LoyaltySegmentJobRun = {
 
 export type SegmentsListResponse = {
   segments: LoyaltySegmentSummary[];
+  currency?: string;
   runDate: string | null;
   lastRun: LoyaltySegmentJobRun | null;
 };

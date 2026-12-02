@@ -30,9 +30,11 @@ export async function GET(
       { status: access.status },
     );
   }
+  const today = searchParams.get("today")?.trim() || undefined;
   const result = await listSegmentMembersWithAuthServer(token, access.restaurantId, key, {
     page: parseOptionalInt(searchParams.get("page")),
     limit: parseOptionalInt(searchParams.get("limit")),
+    today,
   });
   if (!result.ok) {
     return NextResponse.json(

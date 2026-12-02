@@ -53,6 +53,14 @@ function formatRelativeUpdated(
   return rtf.format(-diffDay, "day");
 }
 
+function localTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function formatBirthday(iso: string | null | undefined, locale: string): string | null {
   if (!iso?.trim()) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -62,6 +70,7 @@ function formatBirthday(iso: string | null | undefined, locale: string): string 
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -135,6 +144,7 @@ function toneForSegment(key: string): string {
 export function LoyaltySegmentsClient() {
   const { t, locale } = useI18n();
   const [segments, setSegments] = useState<LoyaltySegmentSummary[]>([]);
+  const [currency, setCurrency] = useState("KZT");
   const [actions, setActions] = useState<LoyaltySegmentAction[]>([]);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -154,9 +164,14 @@ export function LoyaltySegmentsClient() {
     if (!opts?.quiet) setLoading(true);
     setError(null);
     try {
+      const today = localTodayIso();
       const [segRes, actRes] = await Promise.all([
-        fetch("/api/settings/loyalty/segments"),
-        fetch("/api/settings/loyalty/segments/actions?status=open"),
+        fetch(`/api/settings/loyalty/segments?today=${encodeURIComponent(today)}`, {
+          cache: "no-store",
+        }),
+        fetch("/api/settings/loyalty/segments/actions?status=open", {
+          cache: "no-store",
+        }),
       ]);
       if (!segRes.ok) {
         throw new Error(
@@ -172,6 +187,7 @@ export function LoyaltySegmentsClient() {
       const actData = (await actRes.json()) as SegmentActionsResponse;
       const nextSegments = segData.segments ?? [];
       setSegments(nextSegments);
+      if (segData.currency) setCurrency(segData.currency);
       setLastUpdated(
         segData.lastRun?.finishedAt ?? segData.lastRun?.startedAt ?? null,
       );
@@ -233,8 +249,10 @@ export function LoyaltySegmentsClient() {
     setMembersLoading(true);
     void (async () => {
       try {
+        const today = localTodayIso();
         const res = await fetch(
-          `/api/settings/loyalty/segments/${encodeURIComponent(selectedKey)}/members?limit=40`,
+          `/api/settings/loyalty/segments/${encodeURIComponent(selectedKey)}/members?limit=40&today=${encodeURIComponent(today)}`,
+          { cache: "no-store" },
         );
         if (!res.ok) {
           throw new Error(
@@ -665,7 +683,7 @@ export function LoyaltySegmentsClient() {
                         {t("loyalty.segmentsAvgSpend")}
                       </dt>
                       <dd className="mt-1 text-sm font-medium tabular-nums">
-                        {formatMoney(selected.avgSpendMinor, "KZT", locale)}
+                        {formatMoney(selected.avgSpendMinor, currency, locale)}
                       </dd>
                     </div>
                     <div>
@@ -750,7 +768,7 @@ export function LoyaltySegmentsClient() {
                                   <p className="tabular-nums">
                                     {formatMoney(
                                       g.lifetimeSpendMinor,
-                                      "KZT",
+                                      currency,
                                       locale,
                                     )}
                                   </p>
