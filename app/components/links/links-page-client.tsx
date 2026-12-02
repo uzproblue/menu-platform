@@ -7,6 +7,13 @@ import {
   normalizeLinkPageThemeId,
   type LinkPageThemeId,
 } from "@/lib/link-page-theme";
+import {
+  defaultHoursWeek,
+  emptyLinkPageContact,
+  LINK_PAGE_SOCIAL_KEYS,
+  type LinkPageContact,
+  type LinkPageSocialKey,
+} from "@/lib/link-page-contact";
 import { expandR2AssetToPublicUrl } from "@/lib/r2-object-key";
 import { uploadFileToR2 } from "@/lib/r2-upload-client";
 
@@ -27,6 +34,8 @@ type LinkPageResponse = {
   themeId?: string;
   customDomain?: string | null;
   links?: LinkDraft[];
+  contact?: Partial<LinkPageContact>;
+  translationLangs?: string[];
   publicUrl?: string | null;
   message?: string;
   error?: string;
@@ -43,6 +52,46 @@ function newLinkId(): string {
     return crypto.randomUUID();
   }
   return `link-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const SOCIAL_LABELS: Record<LinkPageSocialKey, string> = {
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  telegram: "Telegram",
+  facebook: "Facebook",
+  youtube: "YouTube",
+  website: "Website",
+};
+
+const DAY_KEYS = [
+  "links.day0",
+  "links.day1",
+  "links.day2",
+  "links.day3",
+  "links.day4",
+  "links.day5",
+  "links.day6",
+] as const;
+
+const INPUT_CLASS =
+  "w-full rounded-xl border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-foreground/40";
+
+function normalizeContact(
+  raw: Partial<LinkPageContact> | undefined,
+  langs: string[],
+): LinkPageContact {
+  const base = emptyLinkPageContact();
+  const c: LinkPageContact = {
+    ...base,
+    ...raw,
+    socials: { ...base.socials, ...(raw?.socials ?? {}) },
+    reservation: { ...base.reservation, ...(raw?.reservation ?? {}) },
+    hours: Array.isArray(raw?.hours) && raw.hours.length === 7 ? raw.hours : [],
+  };
+  if (!c.reservation.messageLang) {
+    c.reservation.messageLang = langs.includes("RU") ? "RU" : (langs[0] ?? "");
+  }
+  return c;
 }
 
 function publicAssetUrl(key: string | null | undefined): string | null {
@@ -73,6 +122,8 @@ export function LinksPageClient() {
   );
   const [links, setLinks] = useState<LinkDraft[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [contact, setContact] = useState<LinkPageContact>(emptyLinkPageContact());
+  const [translationLangs, setTranslationLangs] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -109,6 +160,11 @@ export function LinksPageClient() {
             }))
           : [],
       );
+      const langs = Array.isArray(data?.translationLangs)
+        ? data!.translationLangs!
+        : [];
+      setTranslationLangs(langs);
+      setContact(normalizeContact(data?.contact, langs));
     } catch {
       setError(t("links.loadError"));
     } finally {
@@ -153,6 +209,15 @@ export function LinksPageClient() {
           customDomain: customDomain.trim() || null,
           previousCustomDomain,
           links,
+          contact: {
+            ...contact,
+            reservation: {
+              ...contact.reservation,
+              seatingOptions: contact.reservation.seatingOptions.filter((s) =>
+                s.title.trim(),
+              ),
+            },
+          },
         }),
       });
       const data = (await res.json().catch(() => null)) as LinkPageResponse | null;
@@ -168,6 +233,9 @@ export function LinksPageClient() {
         setSaved(t("links.savedExportWarn"));
       } else {
         setSaved(t("links.saved"));
+      }
+      if (data?.contact) {
+        setContact(normalizeContact(data.contact, translationLangs));
       }
     } catch {
       setError(t("links.saveError"));
@@ -193,6 +261,53 @@ export function LinksPageClient() {
       copy[idx] = copy[next]!;
       copy[next] = tmp;
       return copy;
+    });
+  }
+
+  function patchContact(patch: Partial<LinkPageContact>) {
+    setContact((prev) => ({ ...prev, ...patch }));
+  }
+
+  function patchReservation(patch: Partial<LinkPageContact["reservation"]>) {
+    setContact((prev) => ({
+      ...prev,
+      reservation: { ...prev.reservation, ...patch },
+    }));
+  }
+
+  function updateHours(
+    index: number,
+    patch: Partial<LinkPageContact["hours"][number]>,
+  ) {
+    setContact((prev) => ({
+      ...prev,
+      hours: prev.hours.map((d, i) => (i === index ? { ...d, ...patch } : d)),
+    }));
+  }
+
+  function updateSeat(id: string, title: string) {
+    setContact((prev) => ({
+      ...prev,
+      reservation: {
+        ...prev.reservation,
+        seatingOptions: prev.reservation.seatingOptions.map((s) =>
+          s.id === id ? { ...s, title } : s,
+        ),
+      },
+    }));
+  }
+
+  function moveSeat(id: string, dir: -1 | 1) {
+    setContact((prev) => {
+      const list = [...prev.reservation.seatingOptions];
+      const idx = list.findIndex((s) => s.id === id);
+      const next = idx + dir;
+      if (idx < 0 || next < 0 || next >= list.length) return prev;
+      [list[idx], list[next]] = [list[next]!, list[idx]!];
+      return {
+        ...prev,
+        reservation: { ...prev.reservation, seatingOptions: list },
+      };
     });
   }
 
@@ -453,6 +568,257 @@ export function LinksPageClient() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("links.contactSection")}
+          </h2>
+          <p className="mt-1 text-xs text-foreground/50">{t("links.contactHint")}</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="links-address">
+            {t("links.address")}
+          </label>
+          <input
+            id="links-address"
+            value={contact.address}
+            onChange={(e) => patchContact({ address: e.target.value })}
+            maxLength={240}
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="links-map-url">
+            {t("links.mapUrl")}
+          </label>
+          <input
+            id="links-map-url"
+            value={contact.mapUrl}
+            onChange={(e) => patchContact({ mapUrl: e.target.value })}
+            placeholder="https://"
+            className={INPUT_CLASS}
+          />
+          <p className="text-xs text-foreground/50">{t("links.mapUrlHint")}</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="links-phone">
+            {t("links.phone")}
+          </label>
+          <input
+            id="links-phone"
+            type="tel"
+            value={contact.phone}
+            onChange={(e) => patchContact({ phone: e.target.value })}
+            maxLength={32}
+            placeholder="+7 777 111 51 00"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={contact.hours.length === 7}
+              onChange={(e) =>
+                patchContact({ hours: e.target.checked ? defaultHoursWeek() : [] })
+              }
+              className="size-4 accent-foreground"
+            />
+            {t("links.hoursShow")}
+          </label>
+          {contact.hours.length === 7 ? (
+            <div className="space-y-2">
+              {contact.hours.map((day, i) => (
+                <div key={DAY_KEYS[i]} className="flex flex-wrap items-center gap-2">
+                  <span className="w-28 text-sm text-foreground/80">{t(DAY_KEYS[i]!)}</span>
+                  <input
+                    type="time"
+                    value={day.open}
+                    disabled={day.closed}
+                    onChange={(e) => updateHours(i, { open: e.target.value })}
+                    className="rounded-lg border border-foreground/15 bg-background px-2 py-1 text-sm disabled:opacity-40"
+                  />
+                  <span className="text-foreground/40">–</span>
+                  <input
+                    type="time"
+                    value={day.close}
+                    disabled={day.closed}
+                    onChange={(e) => updateHours(i, { close: e.target.value })}
+                    className="rounded-lg border border-foreground/15 bg-background px-2 py-1 text-sm disabled:opacity-40"
+                  />
+                  <label className="flex items-center gap-1.5 text-xs text-foreground/70">
+                    <input
+                      type="checkbox"
+                      checked={day.closed}
+                      onChange={(e) =>
+                        updateHours(i, {
+                          closed: e.target.checked,
+                          open: e.target.checked ? "" : day.open || "10:00",
+                          close: e.target.checked ? "" : day.close || "23:00",
+                        })
+                      }
+                      className="size-3.5 accent-foreground"
+                    />
+                    {t("links.hoursClosed")}
+                  </label>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="text-xs text-foreground/60 underline-offset-2 hover:underline"
+                onClick={() =>
+                  patchContact({
+                    hours: contact.hours.map(() => ({ ...contact.hours[0]! })),
+                  })
+                }
+              >
+                {t("links.hoursCopyMonday")}
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">{t("links.socialsTitle")}</h3>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {LINK_PAGE_SOCIAL_KEYS.map((key) => (
+              <input
+                key={key}
+                value={contact.socials[key]}
+                onChange={(e) =>
+                  patchContact({
+                    socials: { ...contact.socials, [key]: e.target.value },
+                  })
+                }
+                placeholder={`${SOCIAL_LABELS[key]} https://`}
+                aria-label={SOCIAL_LABELS[key]}
+                className={INPUT_CLASS}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("links.reserveSection")}
+          </h2>
+          <p className="mt-1 text-xs text-foreground/50">{t("links.reserveHint")}</p>
+        </div>
+
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium">{t("links.reserveEnabled")}</span>
+          <input
+            type="checkbox"
+            checked={contact.reservation.enabled}
+            onChange={(e) => patchReservation({ enabled: e.target.checked })}
+            className="size-4 accent-foreground"
+          />
+        </label>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="links-reserve-phone">
+            {t("links.reserveWhatsapp")}
+          </label>
+          <input
+            id="links-reserve-phone"
+            type="tel"
+            value={contact.reservation.whatsappPhone}
+            onChange={(e) => patchReservation({ whatsappPhone: e.target.value })}
+            placeholder="+7 777 111 51 00"
+            className={INPUT_CLASS}
+          />
+          <p className="text-xs text-foreground/50">{t("links.reserveWhatsappHint")}</p>
+        </div>
+
+        {translationLangs.length > 0 ? (
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="links-reserve-lang">
+              {t("links.reserveMessageLang")}
+            </label>
+            <select
+              id="links-reserve-lang"
+              value={contact.reservation.messageLang}
+              onChange={(e) => patchReservation({ messageLang: e.target.value })}
+              className={INPUT_CLASS}
+            >
+              {translationLangs.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-medium">{t("links.reserveSeating")}</h3>
+              <p className="text-xs text-foreground/50">{t("links.reserveSeatingHint")}</p>
+            </div>
+            <button
+              type="button"
+              disabled={contact.reservation.seatingOptions.length >= 8}
+              className="rounded-xl border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-foreground/5 disabled:opacity-40"
+              onClick={() =>
+                patchReservation({
+                  seatingOptions: [
+                    ...contact.reservation.seatingOptions,
+                    { id: newLinkId(), title: "", translations: [] },
+                  ],
+                })
+              }
+            >
+              {t("links.reserveSeatingAdd")}
+            </button>
+          </div>
+          {contact.reservation.seatingOptions.map((seat, index, arr) => (
+            <div key={seat.id} className="flex items-center gap-2">
+              <input
+                value={seat.title}
+                maxLength={40}
+                onChange={(e) => updateSeat(seat.id, e.target.value)}
+                placeholder={t("links.reserveSeatingPlaceholder")}
+                className="min-w-0 flex-1 rounded-lg border border-foreground/15 bg-background px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
+              />
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => moveSeat(seat.id, -1)}
+                className="rounded-lg border border-foreground/10 px-2 py-1 text-xs disabled:opacity-40"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                disabled={index === arr.length - 1}
+                onClick={() => moveSeat(seat.id, 1)}
+                className="rounded-lg border border-foreground/10 px-2 py-1 text-xs disabled:opacity-40"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  patchReservation({
+                    seatingOptions: arr.filter((s) => s.id !== seat.id),
+                  })
+                }
+                className="rounded-lg border border-red-500/20 px-2 py-1 text-xs text-red-700 dark:text-red-300"
+              >
+                {t("common.delete")}
+              </button>
+            </div>
+          ))}
+        </div>
       </section>
 
       <div className="flex justify-end">

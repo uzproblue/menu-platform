@@ -19,6 +19,9 @@ export type LinkPageLink = {
   translations?: LinkPageTitleTranslation[];
 };
 
+import type { LinkPageContact } from "../link-page-contact";
+export * from "../link-page-contact";
+
 export type LinkPageThemeOption = {
   id: string;
   label: string;
@@ -35,6 +38,7 @@ export type RestaurantLinkPageResponse = {
   customDomain: string | null;
   links: LinkPageLink[];
   translations: LinkPageTranslation[];
+  contact: LinkPageContact;
   translationLangs: string[];
   updatedAt: string | null;
   options: LinkPageThemeOption[];
@@ -50,6 +54,7 @@ export type RestaurantLinkPageInput = {
   customDomain: string | null;
   links: LinkPageLink[];
   translations?: LinkPageTranslation[];
+  contact?: LinkPageContact;
 };
 
 export async function getRestaurantLinkPageWithAuthServer(

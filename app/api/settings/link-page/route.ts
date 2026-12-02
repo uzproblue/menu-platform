@@ -100,6 +100,9 @@ export async function PUT(req: Request) {
         ? null
         : String(body.customDomain),
     links: Array.isArray(body.links) ? body.links : [],
+    ...(body.contact && typeof body.contact === "object"
+      ? { contact: body.contact }
+      : {}),
   };
 
   const result = await putRestaurantLinkPageWithAuthServer(
@@ -125,6 +128,7 @@ export async function PUT(req: Request) {
     translationLangs: result.data.translationLangs ?? [],
     translations: result.data.translations ?? [],
     links: result.data.links,
+    contact: result.data.contact,
     customDomain: result.data.customDomain,
     previousCustomDomain:
       previousCustomDomain !== undefined ? previousCustomDomain : null,

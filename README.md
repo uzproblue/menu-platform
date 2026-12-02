@@ -79,6 +79,8 @@ Create the namespace once, then set the real id in both `menu-platform/wrangler.
 wrangler kv namespace create LINKS_DOMAINS
 ```
 
+The same page also holds **contact details** (address, phone, weekly opening hours, social links) and **table reservations**: with a WhatsApp number set, guests get a "Reserve a table" button on **menu-links** that opens `/{slug}/reserve` (or `/reserve` on a custom domain), where they pick guests, date, time and seating, then continue in WhatsApp with a prefilled message. Export schema is `v3` (`contact` block); menu-server migration **`0039_restaurant_link_page_contact`** is required.
+
 Run menu-server migration **`0037_restaurant_link_page`** before using the editor. Public CDN must allow anonymous read for prefix `links-public/v1/`.
 
 ## menu-server (API backend)
