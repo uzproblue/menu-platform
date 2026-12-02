@@ -2066,4 +2066,8 @@ export const ruMessages: Messages = {
   "links.reserveSeatingHint": "Например: В зале, Терраса, Бар. Названия автоматически переводятся при сохранении.",
   "links.reserveSeatingAdd": "Добавить вариант",
   "links.reserveSeatingPlaceholder": "Вариант рассадки",
+  "links.reviewSection": "Отзыв о визите",
+  "links.reviewHint": "Кнопка «Оставить отзыв» на странице ссылок. Гость авторизуется и оставляет отзыв на странице меню. Оставьте поле пустым, чтобы скрыть кнопку.",
+  "links.reviewUrl": "Ссылка на страницу отзыва",
+  "links.reviewUrlHint": "Скопируйте адрес меню точки и добавьте /review на конце, например https://…/{id точки}/review.",
 };

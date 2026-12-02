@@ -2039,4 +2039,8 @@ export const enMessages: Messages = {
   "links.reserveSeatingHint": "e.g. Indoor, Terrace, Bar. Titles are auto-translated on save.",
   "links.reserveSeatingAdd": "Add option",
   "links.reserveSeatingPlaceholder": "Seating option",
+  "links.reviewSection": "Visit review",
+  "links.reviewHint": "Shows a \"Leave a review\" button on the links page. Guests sign in and leave the review on the menu page. Leave empty to hide the button.",
+  "links.reviewUrl": "Review page URL",
+  "links.reviewUrlHint": "Copy the location's menu URL and add /review at the end, e.g. https://…/{location id}/review.",
 };

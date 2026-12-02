@@ -32,6 +32,8 @@ export type LinksPublicContact = {
     messageLang: string;
     seatingOptions: LinksPublicSeatingOption[];
   };
+  /** Menu-customer review page URL; present only when staff configured one. */
+  review?: { url: string };
 };
 
 export type LinksPublicExportTranslation = {
@@ -134,6 +136,8 @@ export function buildLinksPublicContact(
         })),
     };
   }
+  const reviewUrl = contact.review?.url?.trim();
+  if (reviewUrl) out.review = { url: reviewUrl };
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

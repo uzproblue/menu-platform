@@ -71,6 +71,8 @@ export type GlobalMenuItemApi = {
   image?: string;
   videoId?: string;
   gramm?: string;
+  /** External POS product id (iiko); used by guest apps to map order lines to catalog items. */
+  posMenuItemId?: string;
   translations: TranslationTextApi[];
   mealConstructor?: PublishedMealConstructorApi;
 };

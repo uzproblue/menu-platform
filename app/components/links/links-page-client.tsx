@@ -86,6 +86,7 @@ function normalizeContact(
     ...raw,
     socials: { ...base.socials, ...(raw?.socials ?? {}) },
     reservation: { ...base.reservation, ...(raw?.reservation ?? {}) },
+    review: { ...base.review, ...(raw?.review ?? {}) },
     hours: Array.isArray(raw?.hours) && raw.hours.length === 7 ? raw.hours : [],
   };
   if (!c.reservation.messageLang) {
@@ -818,6 +819,27 @@ export function LinksPageClient() {
               </button>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-foreground/10 bg-background/60 p-5">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">{t("links.reviewSection")}</h2>
+          <p className="mt-1 text-xs text-foreground/50">{t("links.reviewHint")}</p>
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="links-review-url">
+            {t("links.reviewUrl")}
+          </label>
+          <input
+            id="links-review-url"
+            type="url"
+            value={contact.review.url}
+            onChange={(e) => patchContact({ review: { url: e.target.value } })}
+            placeholder="https://guest-menu.loyaltering.online/location-id/review"
+            className={INPUT_CLASS}
+          />
+          <p className="text-xs text-foreground/50">{t("links.reviewUrlHint")}</p>
         </div>
       </section>
 

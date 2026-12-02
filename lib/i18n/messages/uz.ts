@@ -2042,4 +2042,8 @@ export const uzMessages: Messages = {
   "links.reserveSeatingHint": "Masalan: Zal, Terrasa, Bar. Nomlar saqlashda avtomatik tarjima qilinadi.",
   "links.reserveSeatingAdd": "Variant qo‘shish",
   "links.reserveSeatingPlaceholder": "O‘tirish varianti",
+  "links.reviewSection": "Tashrif haqida sharh",
+  "links.reviewHint": "Havolalar sahifasida «Sharh qoldirish» tugmasini ko‘rsatadi. Mehmon tizimga kirib, sharhni menyu sahifasida qoldiradi. Tugmani yashirish uchun maydonni bo‘sh qoldiring.",
+  "links.reviewUrl": "Sharh sahifasi havolasi",
+  "links.reviewUrlHint": "Filial menyusi manzilini nusxalab, oxiriga /review qo‘shing, masalan https://…/{filial id}/review.",
 };

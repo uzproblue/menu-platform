@@ -37,6 +37,8 @@ export type LinkPageContact = {
   hours: LinkPageHoursDay[];
   socials: Record<LinkPageSocialKey, string>;
   reservation: LinkPageReservation;
+  /** Menu-customer review page URL (`.../{locationId}/review`). Empty = no button. */
+  review: { url: string };
 };
 
 export function emptyLinkPageContact(): LinkPageContact {
@@ -59,6 +61,7 @@ export function emptyLinkPageContact(): LinkPageContact {
       messageLang: "",
       seatingOptions: [],
     },
+    review: { url: "" },
   };
 }
 
