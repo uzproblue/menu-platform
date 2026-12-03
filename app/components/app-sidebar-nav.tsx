@@ -62,16 +62,6 @@ const loyaltyChildren: Array<{
     match: (p) => p.startsWith("/loyalty/broadcasts"),
   },
   {
-    href: "/loyalty/review-requests",
-    labelKey: "nav.loyaltyReviewRequests",
-    match: (p) => p.startsWith("/loyalty/review-requests"),
-  },
-  {
-    href: "/loyalty/reviews",
-    labelKey: "nav.loyaltyReviews",
-    match: (p) => p.startsWith("/loyalty/reviews"),
-  },
-  {
     href: "/loyalty/segments",
     labelKey: "nav.loyaltySegments",
     match: (p) => p.startsWith("/loyalty/segments"),
@@ -106,8 +96,32 @@ const loyaltyChildren: Array<{
   },
 ];
 
+const reviewsChildren: Array<{
+  href: string;
+  labelKey: string;
+  match: (pathname: string, searchParams: URLSearchParams) => boolean;
+}> = [
+  {
+    href: "/loyalty/reviews",
+    labelKey: "nav.loyaltyReviews",
+    match: (p) => p.startsWith("/loyalty/reviews"),
+  },
+  {
+    href: "/loyalty/review-requests",
+    labelKey: "nav.loyaltyReviewRequests",
+    match: (p) => p.startsWith("/loyalty/review-requests"),
+  },
+];
+
+function isReviewsGroupPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/loyalty/reviews") ||
+    pathname.startsWith("/loyalty/review-requests")
+  );
+}
+
 function isLoyaltyGroupPath(pathname: string): boolean {
-  return pathname.startsWith("/loyalty");
+  return pathname.startsWith("/loyalty") && !isReviewsGroupPath(pathname);
 }
 
 function isGlobalMenuGroupPath(pathname: string): boolean {
@@ -243,6 +257,9 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
   const [loyaltyExpanded, setLoyaltyExpanded] = useState(() =>
     isLoyaltyGroupPath(pathname),
   );
+  const [reviewsExpanded, setReviewsExpanded] = useState(() =>
+    isReviewsGroupPath(pathname),
+  );
 
   useEffect(() => {
     if (isGlobalMenuGroupPath(pathname)) {
@@ -259,6 +276,12 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
   useEffect(() => {
     if (isLoyaltyGroupPath(pathname)) {
       setLoyaltyExpanded(true);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isReviewsGroupPath(pathname)) {
+      setReviewsExpanded(true);
     }
   }, [pathname]);
 
@@ -338,6 +361,7 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
   const globalMenuGroupActive = isGlobalMenuGroupPath(pathname);
   const menuCategoriesGroupActive = isMenuCategoriesGroupPath(pathname);
   const loyaltyGroupActive = isLoyaltyGroupPath(pathname);
+  const reviewsGroupActive = isReviewsGroupPath(pathname);
   const sectionsManageActive = isSectionsManagePath(pathname);
   const unassignedActive = isUnassignedPath(pathname);
   const constructorsActive = isConstructorsPath(pathname);
@@ -355,6 +379,12 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
       label: labelForKey(labelKey),
       match,
     }));
+
+  const reviewsNavChildren: NavLinkItem[] = reviewsChildren.map(({ href, labelKey, match }) => ({
+    href,
+    label: labelForKey(labelKey),
+    match,
+  }));
 
   return (
     <nav className="flex h-full min-h-0 flex-col p-2" aria-label="Main">
@@ -462,6 +492,19 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
           onToggle={() => setLoyaltyExpanded((v) => !v)}
           groupActive={loyaltyGroupActive}
           children={loyaltyNavChildren}
+          pathname={pathname}
+          searchParams={searchParams}
+          onNavigate={onNavigate}
+          navItemBaseClass={navItemBaseClass}
+          childNavItemClass={childNavItemClass}
+        />
+
+        <NavExpandableGroup
+          label={labelForKey("nav.reviewsGroup")}
+          expanded={reviewsExpanded}
+          onToggle={() => setReviewsExpanded((v) => !v)}
+          groupActive={reviewsGroupActive}
+          children={reviewsNavChildren}
           pathname={pathname}
           searchParams={searchParams}
           onNavigate={onNavigate}

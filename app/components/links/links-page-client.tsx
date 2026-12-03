@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/app/components/i18n-provider";
 import {
   LINK_PAGE_THEME_OPTIONS,
@@ -77,7 +77,8 @@ const INPUT_CLASS =
   "w-full rounded-xl border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-foreground/40";
 
 function serviceFeePercentFromRaw(value: unknown): number {
-  const n = Number(value);
+  const source = typeof value === "string" ? value.trim().replace(",", ".") : value;
+  const n = Number(source);
   if (!Number.isFinite(n)) return 0;
   return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
 }
@@ -137,6 +138,11 @@ export function LinksPageClient() {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [contact, setContact] = useState<LinkPageContact>(emptyLinkPageContact());
   const [serviceFeePercentText, setServiceFeePercentText] = useState("0");
+  const serviceFeePercentTextRef = useRef(serviceFeePercentText);
+  function updateServiceFeePercentText(next: string) {
+    serviceFeePercentTextRef.current = next;
+    setServiceFeePercentText(next);
+  }
   const [translationLangs, setTranslationLangs] = useState<string[]>([]);
 
   const load = useCallback(async () => {
@@ -180,7 +186,7 @@ export function LinksPageClient() {
       setTranslationLangs(langs);
       const nextContact = normalizeContact(data?.contact, langs);
       setContact(nextContact);
-      setServiceFeePercentText(String(nextContact.serviceFee.percent));
+      updateServiceFeePercentText(String(nextContact.serviceFee.percent));
     } catch {
       setError(t("links.loadError"));
     } finally {
@@ -211,6 +217,11 @@ export function LinksPageClient() {
     setPending(true);
     setError(null);
     setSaved(null);
+    const serviceFee = {
+      enabled: contact.serviceFee.enabled,
+      percent: serviceFeePercentFromRaw(serviceFeePercentTextRef.current),
+    };
+    updateServiceFeePercentText(String(serviceFee.percent));
     try {
       const res = await fetch("/api/settings/link-page", {
         method: "PUT",
@@ -227,6 +238,7 @@ export function LinksPageClient() {
           links,
           contact: {
             ...contact,
+            serviceFee,
             reservation: {
               ...contact.reservation,
               seatingOptions: contact.reservation.seatingOptions.filter((s) =>
@@ -252,8 +264,9 @@ export function LinksPageClient() {
       }
       if (data?.contact) {
         const nextContact = normalizeContact(data.contact, translationLangs);
+        if (!data.contact.serviceFee) nextContact.serviceFee = serviceFee;
         setContact(nextContact);
-        setServiceFeePercentText(String(nextContact.serviceFee.percent));
+        updateServiceFeePercentText(String(nextContact.serviceFee.percent));
       }
     } catch {
       setError(t("links.saveError"));
@@ -891,33 +904,24 @@ export function LinksPageClient() {
           </label>
           <input
             id="links-service-fee-percent"
-            type="number"
-            min={0}
-            max={100}
-            step={0.1}
+            type="text"
             inputMode="decimal"
+            autoComplete="off"
             value={serviceFeePercentText}
             onChange={(e) => {
-              const raw = e.target.value;
-              setServiceFeePercentText(raw);
+              const raw = e.target.value.replace(/[^\d.,]/g, "");
+              updateServiceFeePercentText(raw);
               const trimmed = raw.trim();
-              if (trimmed === "" || trimmed === "." || trimmed === "-") {
+              if (trimmed === "" || trimmed === "." || trimmed === "," || trimmed === "-") {
                 patchServiceFee({ percent: 0 });
                 return;
               }
-              const n = Number(trimmed);
-              if (!Number.isFinite(n)) return;
-              patchServiceFee({
-                percent: Math.min(100, Math.max(0, Math.round(n * 100) / 100)),
-              });
+              patchServiceFee({ percent: serviceFeePercentFromRaw(trimmed) });
             }}
-            onBlur={(e) => {
-              const n = Number(e.currentTarget.value);
-              const percent = Number.isFinite(n)
-                ? Math.min(100, Math.max(0, Math.round(n * 100) / 100))
-                : 0;
+            onBlur={() => {
+              const percent = serviceFeePercentFromRaw(serviceFeePercentTextRef.current);
               patchServiceFee({ percent });
-              setServiceFeePercentText(String(percent));
+              updateServiceFeePercentText(String(percent));
             }}
             className={INPUT_CLASS}
           />
