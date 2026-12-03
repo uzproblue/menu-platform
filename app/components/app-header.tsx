@@ -60,7 +60,7 @@ export function AppHeader({ email }: AppHeaderProps) {
       <header className="relative z-20 flex min-h-14 shrink-0 items-center gap-2 border-b border-foreground/10 bg-background/40 px-3 py-2.5 backdrop-blur-md sm:min-h-16 sm:gap-3 sm:px-4 sm:py-3 md:px-6">
         <button
           type="button"
-          className="inline-flex min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-foreground/15 bg-background/80 text-foreground shadow-sm ring-1 ring-foreground/5 backdrop-blur-sm md:hidden"
+          className="inline-flex min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-foreground/15 bg-background/80 text-foreground shadow-sm ring-1 ring-foreground/5 backdrop-blur-sm lg:hidden"
           aria-expanded={navOpen}
           aria-controls={panelId}
           onClick={() => setNavOpen(true)}
@@ -123,7 +123,7 @@ export function AppHeader({ email }: AppHeaderProps) {
       ) : null}
 
       {navOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
@@ -163,7 +163,7 @@ export function AppHeader({ email }: AppHeaderProps) {
                 </svg>
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="flex min-h-0 flex-1 flex-col">
               <Suspense fallback={null}>
                 <AppSidebarNav onNavigate={close} />
               </Suspense>

@@ -158,6 +158,16 @@ function isConstructorsPath(pathname: string): boolean {
   );
 }
 
+type NavGroupId = "globalMenu" | "menuCategories" | "loyalty" | "reviews";
+
+function groupForPath(pathname: string): NavGroupId | null {
+  if (isGlobalMenuGroupPath(pathname)) return "globalMenu";
+  if (isMenuCategoriesGroupPath(pathname)) return "menuCategories";
+  if (isReviewsGroupPath(pathname)) return "reviews";
+  if (isLoyaltyGroupPath(pathname)) return "loyalty";
+  return null;
+}
+
 const settingsItem = {
   href: "/settings",
   labelKey: "nav.settings",
@@ -248,42 +258,23 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
   const [sections, setSections] = useState<MenuSectionEntity[]>([]);
   const [unassignedCount, setUnassignedCount] = useState<number>(0);
   const [isOwner, setIsOwner] = useState(false);
-  const [globalMenuExpanded, setGlobalMenuExpanded] = useState(() =>
-    isGlobalMenuGroupPath(pathname),
-  );
-  const [menuCategoriesExpanded, setMenuCategoriesExpanded] = useState(() =>
-    isMenuCategoriesGroupPath(pathname),
-  );
-  const [loyaltyExpanded, setLoyaltyExpanded] = useState(() =>
-    isLoyaltyGroupPath(pathname),
-  );
-  const [reviewsExpanded, setReviewsExpanded] = useState(() =>
-    isReviewsGroupPath(pathname),
+  // Accordion: only one expandable group is open at a time, so the list stays short
+  // on small screens instead of growing past the viewport.
+  const [openGroup, setOpenGroup] = useState<NavGroupId | null>(() =>
+    groupForPath(pathname),
   );
 
   useEffect(() => {
-    if (isGlobalMenuGroupPath(pathname)) {
-      setGlobalMenuExpanded(true);
-    }
+    const active = groupForPath(pathname);
+    if (active) setOpenGroup(active);
   }, [pathname]);
 
-  useEffect(() => {
-    if (isMenuCategoriesGroupPath(pathname)) {
-      setMenuCategoriesExpanded(true);
-    }
-  }, [pathname]);
-
-  useEffect(() => {
-    if (isLoyaltyGroupPath(pathname)) {
-      setLoyaltyExpanded(true);
-    }
-  }, [pathname]);
-
-  useEffect(() => {
-    if (isReviewsGroupPath(pathname)) {
-      setReviewsExpanded(true);
-    }
-  }, [pathname]);
+  const toggleGroup = (id: NavGroupId) =>
+    setOpenGroup((current) => (current === id ? null : id));
+  const globalMenuExpanded = openGroup === "globalMenu";
+  const menuCategoriesExpanded = openGroup === "menuCategories";
+  const loyaltyExpanded = openGroup === "loyalty";
+  const reviewsExpanded = openGroup === "reviews";
 
   useEffect(() => {
     let cancelled = false;
@@ -366,9 +357,9 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
   const unassignedActive = isUnassignedPath(pathname);
   const constructorsActive = isConstructorsPath(pathname);
   const navItemBaseClass =
-    "block w-full min-h-11 touch-manipulation rounded-xl px-3 py-3 text-sm font-medium leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:min-h-0 sm:py-2.5";
+    "block w-full min-h-11 shrink-0 touch-manipulation rounded-xl px-3 py-3 text-sm font-medium leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:min-h-0 sm:py-2.5 [@media(max-height:760px)]:min-h-0 [@media(max-height:760px)]:py-2";
   const childNavItemClass =
-    "block w-full min-h-10 touch-manipulation rounded-lg py-2 pl-6 pr-3 text-sm font-medium leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:min-h-0";
+    "block w-full min-h-10 shrink-0 touch-manipulation rounded-lg py-2 pl-6 pr-3 text-sm font-medium leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:min-h-0 [@media(max-height:760px)]:min-h-0 [@media(max-height:760px)]:py-1.5";
 
   const labelForKey = (key: string) => t(key as Parameters<typeof t>[0]);
 
@@ -387,8 +378,8 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
   }));
 
   return (
-    <nav className="flex h-full min-h-0 flex-col p-2" aria-label="Main">
-      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
+    <nav className="flex min-h-0 flex-1 flex-col p-2" aria-label="Main">
+      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0">
         <Link
           href="/"
           onClick={() => onNavigate?.()}
@@ -404,7 +395,7 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
         <NavExpandableGroup
           label={labelForKey("nav.globalMenu")}
           expanded={globalMenuExpanded}
-          onToggle={() => setGlobalMenuExpanded((v) => !v)}
+          onToggle={() => toggleGroup("globalMenu")}
           groupActive={globalMenuGroupActive}
           children={globalMenuChildren}
           pathname={pathname}
@@ -417,7 +408,7 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
         <NavExpandableGroup
           label={labelForKey("nav.menuCategories")}
           expanded={menuCategoriesExpanded}
-          onToggle={() => setMenuCategoriesExpanded((v) => !v)}
+          onToggle={() => toggleGroup("menuCategories")}
           groupActive={menuCategoriesGroupActive}
           children={menuCategoriesChildren}
           pathname={pathname}
@@ -489,7 +480,7 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
         <NavExpandableGroup
           label={labelForKey("nav.loyalty")}
           expanded={loyaltyExpanded}
-          onToggle={() => setLoyaltyExpanded((v) => !v)}
+          onToggle={() => toggleGroup("loyalty")}
           groupActive={loyaltyGroupActive}
           children={loyaltyNavChildren}
           pathname={pathname}
@@ -502,7 +493,7 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
         <NavExpandableGroup
           label={labelForKey("nav.reviewsGroup")}
           expanded={reviewsExpanded}
-          onToggle={() => setReviewsExpanded((v) => !v)}
+          onToggle={() => toggleGroup("reviews")}
           groupActive={reviewsGroupActive}
           children={reviewsNavChildren}
           pathname={pathname}
@@ -512,7 +503,7 @@ export function AppSidebarNav({ onNavigate }: AppSidebarNavProps) {
           childNavItemClass={childNavItemClass}
         />
       </div>
-      <div className="mt-2 border-t border-foreground/10 pt-2">
+      <div className="mt-2 shrink-0 border-t border-foreground/10 pt-2">
         <Link
           href={settingsItem.href}
           onClick={() => onNavigate?.()}
