@@ -142,7 +142,12 @@ export function buildLinksPublicContact(
   if (reviewUrl) out.review = { url: reviewUrl };
 
   const fee = contact.serviceFee;
-  if (fee?.enabled && typeof fee.percent === "number" && Number.isFinite(fee.percent) && fee.percent > 0) {
+  if (
+    fee?.enabled &&
+    typeof fee.percent === "number" &&
+    Number.isFinite(fee.percent) &&
+    fee.percent > 0
+  ) {
     const percent = Math.round(Math.min(100, fee.percent) * 100) / 100;
     if (percent > 0) out.serviceFee = { percent };
   }

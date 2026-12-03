@@ -76,6 +76,12 @@ const DAY_KEYS = [
 const INPUT_CLASS =
   "w-full rounded-xl border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-foreground/40";
 
+function serviceFeePercentFromRaw(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
+}
+
 function normalizeContact(
   raw: Partial<LinkPageContact> | undefined,
   langs: string[],
@@ -91,11 +97,7 @@ function normalizeContact(
       ...base.serviceFee,
       ...(raw?.serviceFee ?? {}),
       enabled: raw?.serviceFee?.enabled === true,
-      percent: (() => {
-        const n = Number(raw?.serviceFee?.percent);
-        if (!Number.isFinite(n)) return 0;
-        return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
-      })(),
+      percent: serviceFeePercentFromRaw(raw?.serviceFee?.percent),
     },
     hours: Array.isArray(raw?.hours) && raw.hours.length === 7 ? raw.hours : [],
   };
@@ -134,6 +136,7 @@ export function LinksPageClient() {
   const [links, setLinks] = useState<LinkDraft[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [contact, setContact] = useState<LinkPageContact>(emptyLinkPageContact());
+  const [serviceFeePercentText, setServiceFeePercentText] = useState("0");
   const [translationLangs, setTranslationLangs] = useState<string[]>([]);
 
   const load = useCallback(async () => {
@@ -175,7 +178,9 @@ export function LinksPageClient() {
         ? data!.translationLangs!
         : [];
       setTranslationLangs(langs);
-      setContact(normalizeContact(data?.contact, langs));
+      const nextContact = normalizeContact(data?.contact, langs);
+      setContact(nextContact);
+      setServiceFeePercentText(String(nextContact.serviceFee.percent));
     } catch {
       setError(t("links.loadError"));
     } finally {
@@ -246,7 +251,9 @@ export function LinksPageClient() {
         setSaved(t("links.saved"));
       }
       if (data?.contact) {
-        setContact(normalizeContact(data.contact, translationLangs));
+        const nextContact = normalizeContact(data.contact, translationLangs);
+        setContact(nextContact);
+        setServiceFeePercentText(String(nextContact.serviceFee.percent));
       }
     } catch {
       setError(t("links.saveError"));
@@ -889,18 +896,28 @@ export function LinksPageClient() {
             max={100}
             step={0.1}
             inputMode="decimal"
-            value={contact.serviceFee.percent}
+            value={serviceFeePercentText}
             onChange={(e) => {
               const raw = e.target.value;
-              if (raw.trim() === "") {
+              setServiceFeePercentText(raw);
+              const trimmed = raw.trim();
+              if (trimmed === "" || trimmed === "." || trimmed === "-") {
                 patchServiceFee({ percent: 0 });
                 return;
               }
-              const n = Number(raw);
+              const n = Number(trimmed);
               if (!Number.isFinite(n)) return;
               patchServiceFee({
                 percent: Math.min(100, Math.max(0, Math.round(n * 100) / 100)),
               });
+            }}
+            onBlur={(e) => {
+              const n = Number(e.currentTarget.value);
+              const percent = Number.isFinite(n)
+                ? Math.min(100, Math.max(0, Math.round(n * 100) / 100))
+                : 0;
+              patchServiceFee({ percent });
+              setServiceFeePercentText(String(percent));
             }}
             className={INPUT_CLASS}
           />

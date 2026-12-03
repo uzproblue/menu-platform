@@ -1,5 +1,18 @@
 "use client";
 
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BellRingIcon,
+  CheckCircle2Icon,
+  CircleAlertIcon,
+  LanguagesIcon,
+  MessageCircleIcon,
+  SendIcon,
+  SparklesIcon,
+  TriangleAlertIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   REVIEW_BODY_MAX,
@@ -9,10 +22,31 @@ import {
   type ReviewRequestConfig,
   type ReviewTranslation,
 } from "@/lib/loyalty-api/review-requests";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { useI18n } from "../i18n-provider";
-
-const INPUT_CLASS =
-  "w-full rounded-xl border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-foreground/40";
 
 const SOURCE_LANGS = ["RU", "EN", "UZ", "KZ", "KG", "CN"] as const;
 
@@ -23,6 +57,12 @@ const LANG_LABELS: Record<string, string> = {
   KZ: "Қазақша",
   KG: "Кыргызча",
   CN: "中文",
+};
+
+const CHANNEL_ICONS: Record<string, LucideIcon> = {
+  webpush: BellRingIcon,
+  whatsapp: MessageCircleIcon,
+  telegram: SendIcon,
 };
 
 type Draft = Omit<ReviewRequestConfig, "restaurantId">;
@@ -58,6 +98,7 @@ export function LoyaltyReviewRequestsClient() {
   const [needsTranslate, setNeedsTranslate] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [activeLang, setActiveLang] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(
     null,
   );
@@ -221,246 +262,270 @@ export function LoyaltyReviewRequestsClient() {
     () => Object.entries(draft.translations).sort(([a], [b]) => a.localeCompare(b)),
     [draft.translations],
   );
+  const currentLang =
+    activeLang && draft.translations[activeLang] ? activeLang : (translationEntries[0]?.[0] ?? null);
+
+  const langItems = SOURCE_LANGS.map((code) => ({ value: code, label: langLabel(code) }));
 
   if (loading) {
-    return <p className="text-sm text-foreground/60">{t("reviewRequests.loading")}</p>;
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-52 w-full rounded-xl" />
+        <Skeleton className="h-72 w-full rounded-xl" />
+      </div>
+    );
   }
   if (loadError) {
     return (
-      <div className="space-y-3">
-        <p className="text-sm text-red-600">{loadError}</p>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="rounded-xl border border-foreground/15 px-3 py-2 text-sm"
-        >
-          {t("reviewRequests.retry")}
-        </button>
-      </div>
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            {t("reviewRequests.retry")}
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
   }
 
   return (
     <div className="space-y-6">
-      <section className="flex items-start justify-between gap-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">{t("reviewRequests.enabled")}</h2>
-          <p className="mt-1 text-xs text-foreground/50">{t("reviewRequests.enabledHint")}</p>
-        </div>
-        <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
-          <input
-            type="checkbox"
+      <Card>
+        <CardContent className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="review-request-enabled" className="text-base font-semibold">
+                {t("reviewRequests.enabled")}
+              </Label>
+              <Badge variant={draft.enabled ? "default" : "secondary"}>
+                {draft.enabled ? t("reviewRequests.on") : t("reviewRequests.off")}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">{t("reviewRequests.enabledHint")}</p>
+          </div>
+          <Switch
+            id="review-request-enabled"
             checked={draft.enabled}
-            onChange={(e) => patch({ enabled: e.target.checked })}
-            className="size-4"
+            onCheckedChange={(checked) => patch({ enabled: checked })}
           />
-          {draft.enabled ? t("reviewRequests.on") : t("reviewRequests.off")}
-        </label>
-      </section>
+        </CardContent>
+      </Card>
 
-      <section className="space-y-3 rounded-2xl border border-foreground/10 bg-background/60 p-5">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">
-            {t("reviewRequests.channelsTitle")}
-          </h2>
-          <p className="mt-1 text-xs text-foreground/50">{t("reviewRequests.channelsHint")}</p>
-        </div>
-        <ol className="space-y-2">
-          {draft.channels.map((setting, index) => (
-            <li
-              key={setting.channel}
-              className="flex items-center gap-3 rounded-xl border border-foreground/10 px-3 py-2"
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("reviewRequests.channelsTitle")}</CardTitle>
+          <CardDescription>{t("reviewRequests.channelsHint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ol className="space-y-2">
+            {draft.channels.map((setting, index) => {
+              const Icon = CHANNEL_ICONS[setting.channel] ?? BellRingIcon;
+              return (
+                <li
+                  key={setting.channel}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border border-foreground/10 px-3 py-2.5 transition-opacity",
+                    !setting.enabled && "opacity-60",
+                  )}
+                >
+                  <Badge variant="outline" className="size-6 justify-center rounded-full p-0">
+                    {index + 1}
+                  </Badge>
+                  <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <Label
+                    htmlFor={`review-channel-${setting.channel}`}
+                    className="flex min-w-0 flex-1 flex-col items-start gap-0.5"
+                  >
+                    <span className="font-medium">
+                      {t(`reviewRequests.channel.${setting.channel}`)}
+                    </span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t(`reviewRequests.channelHint.${setting.channel}`)}
+                    </span>
+                  </Label>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveChannel(index, -1)}
+                      disabled={index === 0}
+                      aria-label={t("reviewRequests.moveUp")}
+                    >
+                      <ArrowUpIcon />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveChannel(index, 1)}
+                      disabled={index === draft.channels.length - 1}
+                      aria-label={t("reviewRequests.moveDown")}
+                    >
+                      <ArrowDownIcon />
+                    </Button>
+                  </div>
+                  <Switch
+                    id={`review-channel-${setting.channel}`}
+                    checked={setting.enabled}
+                    onCheckedChange={(checked) => toggleChannel(index, checked)}
+                  />
+                </li>
+              );
+            })}
+          </ol>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("reviewRequests.messageTitle")}</CardTitle>
+          <CardDescription>{t("reviewRequests.messageHint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>{t("reviewRequests.sourceLang")}</Label>
+            <Select
+              value={draft.sourceLang}
+              items={langItems}
+              onValueChange={(value) => {
+                if (value) patchSource({ sourceLang: value });
+              }}
             >
-              <span className="w-5 text-center text-xs font-semibold text-foreground/50">
-                {index + 1}
-              </span>
-              <label className="flex flex-1 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={setting.enabled}
-                  onChange={(e) => toggleChannel(index, e.target.checked)}
-                  className="size-4"
-                />
-                <span className="font-medium">
-                  {t(`reviewRequests.channel.${setting.channel}`)}
-                </span>
-                <span className="text-xs text-foreground/50">
-                  {t(`reviewRequests.channelHint.${setting.channel}`)}
-                </span>
-              </label>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => moveChannel(index, -1)}
-                  disabled={index === 0}
-                  aria-label={t("reviewRequests.moveUp")}
-                  className="rounded-lg border border-foreground/15 px-2 py-1 text-xs disabled:opacity-30"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveChannel(index, 1)}
-                  disabled={index === draft.channels.length - 1}
-                  aria-label={t("reviewRequests.moveDown")}
-                  className="rounded-lg border border-foreground/15 px-2 py-1 text-xs disabled:opacity-30"
-                >
-                  ↓
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+              <SelectTrigger className="w-full sm:w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {langItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">
-            {t("reviewRequests.messageTitle")}
-          </h2>
-          <p className="mt-1 text-xs text-foreground/50">{t("reviewRequests.messageHint")}</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium" htmlFor="review-request-lang">
-            {t("reviewRequests.sourceLang")}
-          </label>
-          <select
-            id="review-request-lang"
-            value={draft.sourceLang}
-            onChange={(e) => patchSource({ sourceLang: e.target.value })}
-            className={INPUT_CLASS}
-          >
-            {SOURCE_LANGS.map((code) => (
-              <option key={code} value={code}>
-                {langLabel(code)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium" htmlFor="review-request-title">
-            {t("reviewRequests.titleLabel")}
-          </label>
-          <input
-            id="review-request-title"
-            value={draft.sourceTitle}
-            maxLength={REVIEW_TITLE_MAX}
-            onChange={(e) => patchSource({ sourceTitle: e.target.value })}
-            className={INPUT_CLASS}
-          />
-          <p className="text-xs text-foreground/50">
-            {draft.sourceTitle.length}/{REVIEW_TITLE_MAX} · {t("reviewRequests.titleHint")}
-          </p>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium" htmlFor="review-request-body">
-            {t("reviewRequests.bodyLabel")}
-          </label>
-          <textarea
-            id="review-request-body"
-            value={draft.sourceBody}
-            maxLength={REVIEW_BODY_MAX}
-            rows={4}
-            onChange={(e) => patchSource({ sourceBody: e.target.value })}
-            className={INPUT_CLASS}
-          />
-          <p className="text-xs text-foreground/50">
-            {draft.sourceBody.length}/{REVIEW_BODY_MAX} · {t("reviewRequests.linkHint")}
-          </p>
-        </div>
-      </section>
-
-      <section className="space-y-3 rounded-2xl border border-foreground/10 bg-background/60 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">
-              {t("reviewRequests.translationsTitle")}
-            </h2>
-            <p className="mt-1 text-xs text-foreground/50">
-              {t("reviewRequests.translationsHint")}
+          <div className="space-y-1.5">
+            <Label htmlFor="review-request-title">{t("reviewRequests.titleLabel")}</Label>
+            <Input
+              id="review-request-title"
+              value={draft.sourceTitle}
+              maxLength={REVIEW_TITLE_MAX}
+              onChange={(e) => patchSource({ sourceTitle: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              {draft.sourceTitle.length}/{REVIEW_TITLE_MAX} · {t("reviewRequests.titleHint")}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void translateNow()}
-            disabled={!sourceReady || translating}
-            className="rounded-xl border border-foreground/15 px-3 py-2 text-sm font-medium disabled:opacity-50"
-          >
-            {translating ? t("reviewRequests.translating") : t("reviewRequests.translate")}
-          </button>
-        </div>
 
-        {translationEntries.length === 0 ? (
-          <p className="text-sm text-foreground/50">{t("reviewRequests.translationsEmpty")}</p>
-        ) : (
-          <ul className="space-y-3">
-            {translationEntries.map(([lang, copy]) => (
-              <li key={lang} className="space-y-2 rounded-xl border border-foreground/10 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold">{langLabel(lang)}</span>
-                  {copy.manual ? (
-                    <span className="flex items-center gap-2 text-xs text-foreground/60">
-                      {t("reviewRequests.manual")}
-                      <button
-                        type="button"
-                        onClick={() => resetTranslation(lang)}
-                        className="underline underline-offset-2"
-                      >
-                        {t("reviewRequests.resetAuto")}
-                      </button>
-                    </span>
-                  ) : (
-                    <span className="text-xs text-foreground/40">{t("reviewRequests.auto")}</span>
-                  )}
-                </div>
-                <input
-                  value={copy.title}
-                  maxLength={REVIEW_TITLE_MAX}
-                  onChange={(e) => editTranslation(lang, "title", e.target.value)}
-                  aria-label={`${lang} ${t("reviewRequests.titleLabel")}`}
-                  className={INPUT_CLASS}
-                />
-                <textarea
-                  value={copy.body}
-                  maxLength={REVIEW_BODY_MAX}
-                  rows={3}
-                  onChange={(e) => editTranslation(lang, "body", e.target.value)}
-                  aria-label={`${lang} ${t("reviewRequests.bodyLabel")}`}
-                  className={INPUT_CLASS}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <div className="space-y-1.5">
+            <Label htmlFor="review-request-body">{t("reviewRequests.bodyLabel")}</Label>
+            <Textarea
+              id="review-request-body"
+              value={draft.sourceBody}
+              maxLength={REVIEW_BODY_MAX}
+              rows={4}
+              onChange={(e) => patchSource({ sourceBody: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              {draft.sourceBody.length}/{REVIEW_BODY_MAX} · {t("reviewRequests.linkHint")}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <LanguagesIcon className="size-4" aria-hidden />
+            {t("reviewRequests.translationsTitle")}
+          </CardTitle>
+          <CardDescription>{t("reviewRequests.translationsHint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={() => void translateNow()}
+              disabled={!sourceReady || translating}
+            >
+              <SparklesIcon data-icon="inline-start" />
+              {translating ? t("reviewRequests.translating") : t("reviewRequests.translate")}
+            </Button>
+          </div>
+
+          {translationEntries.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-foreground/15 px-4 py-6 text-center text-sm text-muted-foreground">
+              {t("reviewRequests.translationsEmpty")}
+            </p>
+          ) : (
+            <Tabs value={currentLang ?? undefined} onValueChange={(value) => setActiveLang(String(value))}>
+              <TabsList className="h-auto flex-wrap">
+                {translationEntries.map(([lang]) => (
+                  <TabsTrigger key={lang} value={lang}>
+                    {lang}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {translationEntries.map(([lang, copy]) => (
+                <TabsContent key={lang} value={lang} className="mt-3 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">{langLabel(lang)}</span>
+                    {copy.manual ? (
+                      <span className="flex items-center gap-2">
+                        <Badge variant="secondary">{t("reviewRequests.manual")}</Badge>
+                        <Button variant="link" size="sm" onClick={() => resetTranslation(lang)}>
+                          {t("reviewRequests.resetAuto")}
+                        </Button>
+                      </span>
+                    ) : (
+                      <Badge variant="outline">{t("reviewRequests.auto")}</Badge>
+                    )}
+                  </div>
+                  <Input
+                    value={copy.title}
+                    maxLength={REVIEW_TITLE_MAX}
+                    onChange={(e) => editTranslation(lang, "title", e.target.value)}
+                    aria-label={`${lang} ${t("reviewRequests.titleLabel")}`}
+                  />
+                  <Textarea
+                    value={copy.body}
+                    maxLength={REVIEW_BODY_MAX}
+                    rows={3}
+                    onChange={(e) => editTranslation(lang, "body", e.target.value)}
+                    aria-label={`${lang} ${t("reviewRequests.bodyLabel")}`}
+                  />
+                </TabsContent>
+              ))}
+            </Tabs>
+          )}
+        </CardContent>
+      </Card>
 
       {notice ? (
-        <p
+        <Alert
+          variant={notice.kind === "error" ? "destructive" : "default"}
           role="status"
-          className={
-            notice.kind === "ok"
-              ? "text-sm text-emerald-600"
-              : notice.kind === "warn"
-                ? "text-sm text-amber-600"
-                : "text-sm text-red-600"
-          }
+          className={cn(
+            notice.kind === "ok" && "border-emerald-500/30 bg-emerald-500/10",
+            notice.kind === "warn" && "border-amber-500/30 bg-amber-500/10",
+          )}
         >
-          {notice.text}
-        </p>
+          {notice.kind === "ok" ? (
+            <CheckCircle2Icon className="text-emerald-600" />
+          ) : notice.kind === "warn" ? (
+            <TriangleAlertIcon className="text-amber-600" />
+          ) : (
+            <CircleAlertIcon />
+          )}
+          <AlertDescription>{notice.text}</AlertDescription>
+        </Alert>
       ) : null}
 
       <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving}
-          className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background disabled:opacity-50"
-        >
+        <Button size="lg" onClick={() => void save()} disabled={saving}>
           {saving ? t("reviewRequests.saving") : t("common.save")}
-        </button>
+        </Button>
       </div>
     </div>
   );
