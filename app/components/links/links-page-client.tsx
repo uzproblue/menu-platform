@@ -58,6 +58,7 @@ const SOCIAL_LABELS: Record<LinkPageSocialKey, string> = {
   instagram: "Instagram",
   tiktok: "TikTok",
   telegram: "Telegram",
+  whatsapp: "WhatsApp",
   facebook: "Facebook",
   youtube: "YouTube",
   website: "Website",
