@@ -20,3 +20,4 @@ export * from "./meal-constructors";
 export type * from "./types/meal-constructors";
 export * from "./guest-menu-theme";
 export * from "./link-page";
+export * from "./review-request";

@@ -9,3 +9,4 @@ export * from "./operations";
 export * from "./wallet";
 export * from "./telegram";
 export * from "./marketing-campaigns";
+export * from "./review-requests";
