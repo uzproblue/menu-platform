@@ -40,6 +40,18 @@ describe("buildLinksPublicContact", () => {
     assert.equal(buildLinksPublicContact(c), undefined);
   });
 
+  it("exposes the service fee only when enabled and above zero", () => {
+    const c = emptyLinkPageContact();
+    c.serviceFee = { enabled: true, percent: 0 };
+    assert.equal(buildLinksPublicContact(c), undefined);
+
+    c.serviceFee = { enabled: false, percent: 10 };
+    assert.equal(buildLinksPublicContact(c), undefined);
+
+    c.serviceFee = { enabled: true, percent: 10.555 };
+    assert.deepEqual(buildLinksPublicContact(c)?.serviceFee, { percent: 10.56 });
+  });
+
   it("exposes the review url when set", () => {
     const c = emptyLinkPageContact();
     assert.equal(buildLinksPublicContact(c), undefined);

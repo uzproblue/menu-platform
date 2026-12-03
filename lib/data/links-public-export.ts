@@ -34,6 +34,8 @@ export type LinksPublicContact = {
   };
   /** Menu-customer review page URL; present only when staff configured one. */
   review?: { url: string };
+  /** Present only when the fee is enabled and the percent is greater than 0. */
+  serviceFee?: { percent: number };
 };
 
 export type LinksPublicExportTranslation = {
@@ -138,6 +140,12 @@ export function buildLinksPublicContact(
   }
   const reviewUrl = contact.review?.url?.trim();
   if (reviewUrl) out.review = { url: reviewUrl };
+
+  const fee = contact.serviceFee;
+  if (fee?.enabled && typeof fee.percent === "number" && Number.isFinite(fee.percent) && fee.percent > 0) {
+    const percent = Math.round(Math.min(100, fee.percent) * 100) / 100;
+    if (percent > 0) out.serviceFee = { percent };
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

@@ -134,6 +134,64 @@ export type LoyaltyGuestOrderItem = {
   modifiers: unknown[];
 };
 
+export type LoyaltyReviewDish = {
+  productId: string;
+  /** From the order's items; null when unavailable. */
+  productName: string | null;
+  verdict: "again" | "ok" | "not_mine" | string;
+  chips: string[];
+};
+
+export type LoyaltyOrderReview = {
+  id: string;
+  kind: "visit" | "general";
+  externalOrderId: string;
+  locationId: string;
+  createdAt: string | null;
+  atmosphere: number;
+  service: number;
+  taste: number;
+  serviceSpeed: number | null;
+  serviceGreeting: number | null;
+  serviceAttentiveness: number | null;
+  /** Mean of atmosphere, service and taste. */
+  avg: number;
+  dishes: LoyaltyReviewDish[];
+  order: {
+    occurredAt: string | null;
+    tableNumber: number | null;
+    waiterName: string | null;
+    amountMinor: number;
+    currency: string;
+  } | null;
+};
+
+export type LoyaltyReviewListItem = LoyaltyOrderReview & {
+  guest: { id: string; name: string; phoneE164: string };
+};
+
+export type LoyaltyReviewsSummary = {
+  count: number;
+  avg: number | null;
+  categories: {
+    atmosphere: number | null;
+    service: number | null;
+    taste: number | null;
+    serviceSpeed: number | null;
+    serviceGreeting: number | null;
+    serviceAttentiveness: number | null;
+  };
+  distribution: Record<"1" | "2" | "3" | "4" | "5", number>;
+};
+
+export type LoyaltyReviewsResponse = {
+  summary: LoyaltyReviewsSummary;
+  reviews: LoyaltyReviewListItem[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
 export type LoyaltyGuestOrder = {
   id: string;
   externalOrderId: string;
@@ -150,6 +208,8 @@ export type LoyaltyGuestOrder = {
   /** Deleted/voided iiko order — history only. */
   voided?: boolean;
   items: LoyaltyGuestOrderItem[];
+  /** The guest's review of this visit, when they left one. */
+  review?: LoyaltyOrderReview | null;
 };
 
 export type LoyaltyPromotion = {
@@ -222,6 +282,8 @@ export type GuestDetailResponse = {
   guest: LoyaltyGuest;
   recentTransactions: LoyaltyLedgerEntry[];
   orders?: LoyaltyGuestOrder[];
+  /** Reviews left without a recent visit (not tied to an order). */
+  generalReviews?: LoyaltyOrderReview[];
 };
 export type PromotionsListResponse = { promotions: LoyaltyPromotion[] };
 export type PromotionResponse = { promotion: LoyaltyPromotion };

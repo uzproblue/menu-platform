@@ -9,11 +9,13 @@ import type {
   LoyaltyGuest,
   LoyaltyGuestOrder,
   LoyaltyLedgerEntry,
+  LoyaltyOrderReview,
 } from "@/lib/loyalty-api/types";
 import { buildGuestsListQuery } from "@/lib/loyalty-api/guests-query";
 import type { GuestBlastChannel, GuestBlastPreviewResponse } from "@/lib/loyalty-api/guests";
 import { formatMinorCurrency, majorToMinor } from "@/lib/currency-minor-units";
 import { useI18n } from "../i18n-provider";
+import { ReviewDetails, ReviewRatingBadge, formatReviewDate } from "./review-details";
 import {
   LoyaltyMemberBlastModals,
   type BlastSendPayload,
@@ -193,6 +195,8 @@ export function LoyaltyMembersClient() {
   const [transactions, setTransactions] = useState<LoyaltyLedgerEntry[]>([]);
   const [orders, setOrders] = useState<LoyaltyGuestOrder[]>([]);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [generalReviews, setGeneralReviews] = useState<LoyaltyOrderReview[]>([]);
+  const [expandedGeneralReviewId, setExpandedGeneralReviewId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [pointsInput, setPointsInput] = useState("10");
   const [noteInput, setNoteInput] = useState("");
@@ -459,6 +463,8 @@ export function LoyaltyMembersClient() {
     setTransactions([]);
     setOrders([]);
     setExpandedOrderId(null);
+    setGeneralReviews([]);
+    setExpandedGeneralReviewId(null);
     try {
       const res = await fetch(`/api/settings/loyalty/guests/${encodeURIComponent(guest.id)}`, {
         cache: "no-store",
@@ -470,6 +476,7 @@ export function LoyaltyMembersClient() {
       setSelected(data.guest);
       setTransactions(data.recentTransactions ?? []);
       setOrders(data.orders ?? []);
+      setGeneralReviews(data.generalReviews ?? []);
     } catch (e) {
       setDetailError(e instanceof Error ? e.message : t("loyalty.errLoadMember"));
     } finally {
@@ -1393,7 +1400,13 @@ export function LoyaltyMembersClient() {
                                 ? ` · Стол ${order.tableNumber}`
                                 : ""}
                             </span>
-                            <span className="text-xs text-foreground/50">
+                            <span className="flex items-center gap-2 text-xs text-foreground/50">
+                              {order.review ? (
+                                <ReviewRatingBadge
+                                  value={order.review.avg}
+                                  title={t("loyalty.reviewBadgeTitle")}
+                                />
+                              ) : null}
                               {open ? "−" : "+"} {order.items.length} {t("loyalty.items")}
                             </span>
                           </button>
@@ -1424,12 +1437,52 @@ export function LoyaltyMembersClient() {
                               )}
                             </ul>
                           ) : null}
+                          {open && order.review ? (
+                            <div className="border-t border-foreground/8 px-3 py-3">
+                              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-foreground/50">
+                                {t("loyalty.reviewBadgeTitle")}
+                              </p>
+                              <ReviewDetails review={order.review} showVisit={false} />
+                            </div>
+                          ) : null}
                         </li>
                       );
                     })}
                   </ul>
                 )}
               </div>
+
+              {!detailLoading && generalReviews.length > 0 ? (
+                <div className="mt-6 space-y-2">
+                  <h3 className="text-sm font-semibold">{t("loyalty.generalReviews")}</h3>
+                  <ul className="divide-y divide-foreground/8 overflow-hidden rounded-xl border border-foreground/10">
+                    {generalReviews.map((review) => {
+                      const open = expandedGeneralReviewId === review.id;
+                      return (
+                        <li key={review.id} className="bg-background/40">
+                          <button
+                            type="button"
+                            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-foreground/5"
+                            onClick={() =>
+                              setExpandedGeneralReviewId((id) =>
+                                id === review.id ? null : review.id,
+                              )
+                            }
+                          >
+                            <span>{formatReviewDate(review.createdAt, locale)}</span>
+                            <ReviewRatingBadge value={review.avg} />
+                          </button>
+                          {open ? (
+                            <div className="border-t border-foreground/8 px-3 py-3">
+                              <ReviewDetails review={review} showVisit={false} />
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
 
               <div className="mt-6 space-y-2">
                 <h3 className="text-sm font-semibold">{t("loyalty.recentTransactions")}</h3>

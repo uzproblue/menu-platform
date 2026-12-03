@@ -39,6 +39,14 @@ export type LinkPageContact = {
   reservation: LinkPageReservation;
   /** Menu-customer review page URL (`.../{locationId}/review`). Empty = no button. */
   review: { url: string };
+  /** Shown on the public links page when enabled and percent is greater than 0. */
+  serviceFee: LinkPageServiceFee;
+};
+
+export type LinkPageServiceFee = {
+  enabled: boolean;
+  /** 0–100, at most two decimal places. */
+  percent: number;
 };
 
 export function emptyLinkPageContact(): LinkPageContact {
@@ -62,6 +70,7 @@ export function emptyLinkPageContact(): LinkPageContact {
       seatingOptions: [],
     },
     review: { url: "" },
+    serviceFee: { enabled: false, percent: 0 },
   };
 }
 

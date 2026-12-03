@@ -87,6 +87,16 @@ function normalizeContact(
     socials: { ...base.socials, ...(raw?.socials ?? {}) },
     reservation: { ...base.reservation, ...(raw?.reservation ?? {}) },
     review: { ...base.review, ...(raw?.review ?? {}) },
+    serviceFee: {
+      ...base.serviceFee,
+      ...(raw?.serviceFee ?? {}),
+      enabled: raw?.serviceFee?.enabled === true,
+      percent: (() => {
+        const n = Number(raw?.serviceFee?.percent);
+        if (!Number.isFinite(n)) return 0;
+        return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
+      })(),
+    },
     hours: Array.isArray(raw?.hours) && raw.hours.length === 7 ? raw.hours : [],
   };
   if (!c.reservation.messageLang) {
@@ -273,6 +283,13 @@ export function LinksPageClient() {
     setContact((prev) => ({
       ...prev,
       reservation: { ...prev.reservation, ...patch },
+    }));
+  }
+
+  function patchServiceFee(patch: Partial<LinkPageContact["serviceFee"]>) {
+    setContact((prev) => ({
+      ...prev,
+      serviceFee: { ...prev.serviceFee, ...patch },
     }));
   }
 
@@ -840,6 +857,53 @@ export function LinksPageClient() {
             className={INPUT_CLASS}
           />
           <p className="text-xs text-foreground/50">{t("links.reviewUrlHint")}</p>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("links.serviceFeeSection")}
+          </h2>
+          <p className="mt-1 text-xs text-foreground/50">{t("links.serviceFeeHint")}</p>
+        </div>
+
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium">{t("links.serviceFeeEnabled")}</span>
+          <input
+            type="checkbox"
+            checked={contact.serviceFee.enabled}
+            onChange={(e) => patchServiceFee({ enabled: e.target.checked })}
+            className="size-4 accent-foreground"
+          />
+        </label>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="links-service-fee-percent">
+            {t("links.serviceFeePercent")}
+          </label>
+          <input
+            id="links-service-fee-percent"
+            type="number"
+            min={0}
+            max={100}
+            step={0.1}
+            inputMode="decimal"
+            value={contact.serviceFee.percent}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw.trim() === "") {
+                patchServiceFee({ percent: 0 });
+                return;
+              }
+              const n = Number(raw);
+              if (!Number.isFinite(n)) return;
+              patchServiceFee({
+                percent: Math.min(100, Math.max(0, Math.round(n * 100) / 100)),
+              });
+            }}
+            className={INPUT_CLASS}
+          />
         </div>
       </section>
 

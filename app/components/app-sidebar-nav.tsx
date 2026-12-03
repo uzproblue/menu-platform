@@ -67,6 +67,11 @@ const loyaltyChildren: Array<{
     match: (p) => p.startsWith("/loyalty/review-requests"),
   },
   {
+    href: "/loyalty/reviews",
+    labelKey: "nav.loyaltyReviews",
+    match: (p) => p.startsWith("/loyalty/reviews"),
+  },
+  {
     href: "/loyalty/segments",
     labelKey: "nav.loyaltySegments",
     match: (p) => p.startsWith("/loyalty/segments"),
