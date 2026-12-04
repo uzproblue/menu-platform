@@ -12,6 +12,8 @@ import {
   emptyLinkPageContact,
   emptyLinkPageOffers,
   LINK_PAGE_OFFER_DESCRIPTION_MAX,
+  LINK_PAGE_OFFER_DETAILS_MAX,
+  LINK_PAGE_OFFER_IMAGES_MAX,
   LINK_PAGE_OFFER_MESSAGE_MAX,
   LINK_PAGE_OFFER_TITLE_MAX,
   LINK_PAGE_OFFERS_BANNER_SUBTITLE_MAX,
@@ -98,7 +100,17 @@ function normalizeOffers(raw: Partial<LinkPageOffers> | undefined): LinkPageOffe
   return {
     enabled: raw?.enabled === true,
     banner: { ...base.banner, ...(raw?.banner ?? {}) },
-    items: Array.isArray(raw?.items) ? raw.items : [],
+    items: Array.isArray(raw?.items)
+      ? raw.items.map((item) => ({
+          ...item,
+          details: item.details ?? "",
+          images: Array.isArray(item.images) ? item.images : [],
+          translations: (item.translations ?? []).map((t) => ({
+            ...t,
+            details: t.details ?? "",
+          })),
+        }))
+      : [],
   };
 }
 
@@ -159,6 +171,7 @@ export function LinksPageClient() {
   const [links, setLinks] = useState<LinkDraft[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [offerImageUploading, setOfferImageUploading] = useState(false);
+  const [offerGalleryUploading, setOfferGalleryUploading] = useState<string | null>(null);
   const [contact, setContact] = useState<LinkPageContact>(emptyLinkPageContact());
   const [serviceFeePercentText, setServiceFeePercentText] = useState("0");
   const serviceFeePercentTextRef = useRef(serviceFeePercentText);
@@ -392,6 +405,30 @@ export function LinksPageClient() {
       [list[idx], list[next]] = [list[next]!, list[idx]!];
       return { ...prev, offers: { ...prev.offers, items: list } };
     });
+  }
+
+  async function onOfferGalleryImageChange(offerId: string, file: File | null) {
+    if (!file) return;
+    setOfferGalleryUploading(offerId);
+    setError(null);
+    try {
+      const key = await uploadFileToR2(file, "location-logo");
+      setContact((prev) => ({
+        ...prev,
+        offers: {
+          ...prev.offers,
+          items: prev.offers.items.map((o) =>
+            o.id === offerId && o.images.length < LINK_PAGE_OFFER_IMAGES_MAX
+              ? { ...o, images: [...o.images, key] }
+              : o,
+          ),
+        },
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("links.avatarUploadError"));
+    } finally {
+      setOfferGalleryUploading(null);
+    }
   }
 
   async function onOfferImageChange(file: File | null) {
@@ -1077,6 +1114,8 @@ export function LinksPageClient() {
                       id: newLinkId(),
                       title: "",
                       description: "",
+                      details: "",
+                      images: [],
                       message: "",
                       translations: [],
                     },
@@ -1133,6 +1172,64 @@ export function LinksPageClient() {
                 placeholder={t("links.offersItemDescriptionPlaceholder")}
                 className="w-full rounded-lg border border-foreground/15 bg-background px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
               />
+              <textarea
+                value={offer.details}
+                maxLength={LINK_PAGE_OFFER_DETAILS_MAX}
+                rows={5}
+                onChange={(e) => updateOffer(offer.id, { details: e.target.value })}
+                placeholder={t("links.offersItemDetailsPlaceholder")}
+                className="w-full rounded-lg border border-foreground/15 bg-background px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
+              />
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-foreground/70">
+                  {t("links.offersItemImages")} ({offer.images.length}/{LINK_PAGE_OFFER_IMAGES_MAX})
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {offer.images.map((key, imageIndex) => (
+                    <div
+                      key={`${key}-${imageIndex}`}
+                      className="relative size-16 overflow-hidden rounded-lg border border-foreground/15 bg-foreground/5"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={publicAssetUrl(key) ?? ""}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        aria-label={t("links.offersImageRemove")}
+                        onClick={() =>
+                          updateOffer(offer.id, {
+                            images: offer.images.filter((_, i) => i !== imageIndex),
+                          })
+                        }
+                        className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/60 text-xs leading-none text-white"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  {offer.images.length < LINK_PAGE_OFFER_IMAGES_MAX ? (
+                    <label className="inline-flex size-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-foreground/25 text-center text-[11px] text-foreground/60 hover:bg-foreground/5">
+                      {offerGalleryUploading === offer.id
+                        ? t("links.offersImageUploading")
+                        : t("links.offersItemAddImage")}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={offerGalleryUploading !== null}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          void onOfferGalleryImageChange(offer.id, file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  ) : null}
+                </div>
+              </div>
               <textarea
                 value={offer.message}
                 maxLength={LINK_PAGE_OFFER_MESSAGE_MAX}

@@ -50,6 +50,8 @@ export const LINK_PAGE_OFFERS_MAX = 10;
 export const LINK_PAGE_OFFER_TITLE_MAX = 60;
 export const LINK_PAGE_OFFER_DESCRIPTION_MAX = 160;
 export const LINK_PAGE_OFFER_MESSAGE_MAX = 500;
+export const LINK_PAGE_OFFER_DETAILS_MAX = 1200;
+export const LINK_PAGE_OFFER_IMAGES_MAX = 4;
 export const LINK_PAGE_OFFERS_BANNER_TITLE_MAX = 60;
 export const LINK_PAGE_OFFERS_BANNER_SUBTITLE_MAX = 100;
 
@@ -57,12 +59,18 @@ export type LinkPageOfferTranslation = {
   lang: string;
   title: string;
   description: string;
+  details: string;
 };
 
 export type LinkPageOffer = {
   id: string;
   title: string;
+  /** Short line shown in the offers list. */
   description: string;
+  /** Full text shown in the offer drawer (line breaks kept). */
+  details: string;
+  /** R2 object keys / asset URLs, up to LINK_PAGE_OFFER_IMAGES_MAX. */
+  images: string[];
   /** Prefilled WhatsApp text. Empty = generated from the title. */
   message: string;
   translations: LinkPageOfferTranslation[];

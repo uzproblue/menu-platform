@@ -69,13 +69,18 @@ describe("buildLinksPublicContact", () => {
           id: "o1",
           title: "2 for 1",
           description: "",
+          details: " Full text ",
+          images: ["https://cdn.example.com/a.jpg", " "],
           message: "Hi!",
-          translations: [{ lang: "ru", title: "2 по цене 1", description: "" }],
+          translations: [{ lang: "ru", title: "2 по цене 1", description: "", details: "Текст" }],
         },
-        { id: "o2", title: "  ", description: "", message: "", translations: [] },
+        { id: "o2", title: "  ", description: "", details: "", images: [], message: "", translations: [] },
       ],
     };
     const out = buildLinksPublicContact(c);
+    assert.equal(out?.offers?.items[0]?.details, "Full text");
+    assert.deepEqual(out?.offers?.items[0]?.images, ["https://cdn.example.com/a.jpg"]);
+    assert.equal(out?.offers?.items[0]?.translations[0]?.details, "Текст");
     assert.equal(out?.reservation, undefined);
     assert.equal(out?.offers?.whatsappPhone, "77771115100");
     assert.equal(out?.offers?.banner.title, "Deals");

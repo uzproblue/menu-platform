@@ -1,4 +1,5 @@
 import {
+  LINK_PAGE_OFFER_IMAGES_MAX,
   LINK_PAGE_SOCIAL_KEYS,
   type LinkPageContact,
   type LinkPageSocialKey,
@@ -44,8 +45,11 @@ export type LinksPublicOffer = {
   id: string;
   title: string;
   description: string;
+  details: string;
+  /** Public image URLs. */
+  images: string[];
   message: string;
-  translations: { lang: string; title: string; description: string }[];
+  translations: { lang: string; title: string; description: string; details: string }[];
 };
 
 export type LinksPublicOffers = {
@@ -136,6 +140,14 @@ function buildLinksPublicOffers(
       id: i.id,
       title: i.title.trim(),
       description: (i.description ?? "").trim(),
+      details: (i.details ?? "").trim(),
+      images: (i.images ?? [])
+        .map((raw) => raw?.trim() ?? "")
+        .filter(Boolean)
+        .slice(0, LINK_PAGE_OFFER_IMAGES_MAX)
+        .map((raw) =>
+          publicBaseUrl ? (expandR2AssetToPublicUrl(raw, publicBaseUrl) ?? raw) : raw,
+        ),
       message: (i.message ?? "").trim(),
       translations: (i.translations ?? [])
         .filter((t) => t.lang?.trim() && t.title?.trim())
@@ -143,6 +155,7 @@ function buildLinksPublicOffers(
           lang: t.lang.trim().toUpperCase(),
           title: t.title.trim(),
           description: (t.description ?? "").trim(),
+          details: (t.details ?? "").trim(),
         })),
     }));
   if (items.length === 0) return undefined;
