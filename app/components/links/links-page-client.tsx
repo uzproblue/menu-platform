@@ -10,8 +10,17 @@ import {
 import {
   defaultHoursWeek,
   emptyLinkPageContact,
+  emptyLinkPageOffers,
+  LINK_PAGE_OFFER_DESCRIPTION_MAX,
+  LINK_PAGE_OFFER_MESSAGE_MAX,
+  LINK_PAGE_OFFER_TITLE_MAX,
+  LINK_PAGE_OFFERS_BANNER_SUBTITLE_MAX,
+  LINK_PAGE_OFFERS_BANNER_TITLE_MAX,
+  LINK_PAGE_OFFERS_MAX,
   LINK_PAGE_SOCIAL_KEYS,
   type LinkPageContact,
+  type LinkPageOffer,
+  type LinkPageOffers,
   type LinkPageSocialKey,
 } from "@/lib/link-page-contact";
 import { expandR2AssetToPublicUrl } from "@/lib/r2-object-key";
@@ -84,6 +93,17 @@ function serviceFeePercentFromRaw(value: unknown): number {
   return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
 }
 
+function normalizeOffers(raw: Partial<LinkPageOffers> | undefined): LinkPageOffers {
+  const base = emptyLinkPageOffers();
+  return {
+    enabled: raw?.enabled === true,
+    banner: { ...base.banner, ...(raw?.banner ?? {}) },
+    items: Array.isArray(raw?.items) ? raw.items : [],
+  };
+}
+
+const OFFER_COLOR_PRESETS = ["#009246", "#ce2b37", "#d97706", "#2563eb", "#7c3aed", "#111827"];
+
 function normalizeContact(
   raw: Partial<LinkPageContact> | undefined,
   langs: string[],
@@ -102,6 +122,7 @@ function normalizeContact(
       percent: serviceFeePercentFromRaw(raw?.serviceFee?.percent),
     },
     hours: Array.isArray(raw?.hours) && raw.hours.length === 7 ? raw.hours : [],
+    offers: normalizeOffers(raw?.offers),
   };
   if (!c.reservation.messageLang) {
     c.reservation.messageLang = langs.includes("RU") ? "RU" : (langs[0] ?? "");
@@ -137,6 +158,7 @@ export function LinksPageClient() {
   );
   const [links, setLinks] = useState<LinkDraft[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [offerImageUploading, setOfferImageUploading] = useState(false);
   const [contact, setContact] = useState<LinkPageContact>(emptyLinkPageContact());
   const [serviceFeePercentText, setServiceFeePercentText] = useState("0");
   const serviceFeePercentTextRef = useRef(serviceFeePercentText);
@@ -246,6 +268,10 @@ export function LinksPageClient() {
                 s.title.trim(),
               ),
             },
+            offers: {
+              ...contact.offers,
+              items: contact.offers.items.filter((i) => i.title.trim()),
+            },
           },
         }),
       });
@@ -334,6 +360,52 @@ export function LinksPageClient() {
         ),
       },
     }));
+  }
+
+  function patchOffers(patch: Partial<LinkPageOffers>) {
+    setContact((prev) => ({ ...prev, offers: { ...prev.offers, ...patch } }));
+  }
+
+  function patchOfferBanner(patch: Partial<LinkPageOffers["banner"]>) {
+    setContact((prev) => ({
+      ...prev,
+      offers: { ...prev.offers, banner: { ...prev.offers.banner, ...patch } },
+    }));
+  }
+
+  function updateOffer(id: string, patch: Partial<LinkPageOffer>) {
+    setContact((prev) => ({
+      ...prev,
+      offers: {
+        ...prev.offers,
+        items: prev.offers.items.map((o) => (o.id === id ? { ...o, ...patch } : o)),
+      },
+    }));
+  }
+
+  function moveOffer(id: string, dir: -1 | 1) {
+    setContact((prev) => {
+      const list = [...prev.offers.items];
+      const idx = list.findIndex((o) => o.id === id);
+      const next = idx + dir;
+      if (idx < 0 || next < 0 || next >= list.length) return prev;
+      [list[idx], list[next]] = [list[next]!, list[idx]!];
+      return { ...prev, offers: { ...prev.offers, items: list } };
+    });
+  }
+
+  async function onOfferImageChange(file: File | null) {
+    if (!file) return;
+    setOfferImageUploading(true);
+    setError(null);
+    try {
+      const key = await uploadFileToR2(file, "location-logo");
+      patchOfferBanner({ imageUrl: key });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("links.avatarUploadError"));
+    } finally {
+      setOfferImageUploading(false);
+    }
   }
 
   function moveSeat(id: string, dir: -1 | 1) {
@@ -857,6 +929,223 @@ export function LinksPageClient() {
               </button>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">{t("links.offersSection")}</h2>
+          <p className="mt-1 text-xs text-foreground/50">{t("links.offersHint")}</p>
+        </div>
+
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium">{t("links.offersEnabled")}</span>
+          <input
+            type="checkbox"
+            checked={contact.offers.enabled}
+            onChange={(e) => patchOffers({ enabled: e.target.checked })}
+            className="size-4 accent-foreground"
+          />
+        </label>
+
+        {contact.offers.enabled &&
+        contact.reservation.whatsappPhone.replace(/\D/g, "").length < 8 ? (
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+            {t("links.offersNoPhone")}
+          </p>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="links-offers-banner-title">
+              {t("links.offersBannerTitle")}
+            </label>
+            <input
+              id="links-offers-banner-title"
+              value={contact.offers.banner.title}
+              maxLength={LINK_PAGE_OFFERS_BANNER_TITLE_MAX}
+              onChange={(e) => patchOfferBanner({ title: e.target.value })}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="links-offers-banner-subtitle">
+              {t("links.offersBannerSubtitle")}
+            </label>
+            <input
+              id="links-offers-banner-subtitle"
+              value={contact.offers.banner.subtitle}
+              maxLength={LINK_PAGE_OFFERS_BANNER_SUBTITLE_MAX}
+              onChange={(e) => patchOfferBanner({ subtitle: e.target.value })}
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t("links.offersAccentColor")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {OFFER_COLOR_PRESETS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={color}
+                onClick={() => patchOfferBanner({ accentColor: color })}
+                className={`size-7 rounded-full border-2 ${
+                  contact.offers.banner.accentColor === color
+                    ? "border-foreground"
+                    : "border-foreground/15"
+                }`}
+                style={{ background: color }}
+              />
+            ))}
+            <input
+              type="color"
+              aria-label={t("links.offersAccentColor")}
+              value={contact.offers.banner.accentColor || OFFER_COLOR_PRESETS[0]}
+              onChange={(e) => patchOfferBanner({ accentColor: e.target.value })}
+              className="h-7 w-10 cursor-pointer rounded border border-foreground/15 bg-background p-0"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t("links.offersBannerImage")}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <div
+              className="aspect-[2/1] w-40 overflow-hidden rounded-xl border border-foreground/15 bg-foreground/5"
+              style={
+                contact.offers.banner.accentColor
+                  ? { background: contact.offers.banner.accentColor }
+                  : undefined
+              }
+            >
+              {contact.offers.banner.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={publicAssetUrl(contact.offers.banner.imageUrl) ?? ""}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : null}
+            </div>
+            <div className="space-y-2">
+              <label className="inline-flex cursor-pointer items-center rounded-xl border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-foreground/5">
+                {offerImageUploading
+                  ? t("links.offersImageUploading")
+                  : t("links.offersImageUpload")}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={offerImageUploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] ?? null;
+                    void onOfferImageChange(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {contact.offers.banner.imageUrl ? (
+                <button
+                  type="button"
+                  className="block text-xs text-foreground/60 underline-offset-2 hover:underline"
+                  onClick={() => patchOfferBanner({ imageUrl: "" })}
+                >
+                  {t("links.offersImageRemove")}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-medium">{t("links.offersList")}</h3>
+              <p className="text-xs text-foreground/50">{t("links.offersListHint")}</p>
+            </div>
+            <button
+              type="button"
+              disabled={contact.offers.items.length >= LINK_PAGE_OFFERS_MAX}
+              className="rounded-xl border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-foreground/5 disabled:opacity-40"
+              onClick={() =>
+                patchOffers({
+                  items: [
+                    ...contact.offers.items,
+                    {
+                      id: newLinkId(),
+                      title: "",
+                      description: "",
+                      message: "",
+                      translations: [],
+                    },
+                  ],
+                })
+              }
+            >
+              {t("links.offersAdd")}
+            </button>
+          </div>
+          {contact.offers.items.map((offer, index, arr) => (
+            <div
+              key={offer.id}
+              className="space-y-2 rounded-xl border border-foreground/10 bg-background p-3"
+            >
+              <div className="flex items-center gap-2">
+                <input
+                  value={offer.title}
+                  maxLength={LINK_PAGE_OFFER_TITLE_MAX}
+                  onChange={(e) => updateOffer(offer.id, { title: e.target.value })}
+                  placeholder={t("links.offersItemTitlePlaceholder")}
+                  className="min-w-0 flex-1 rounded-lg border border-foreground/15 bg-background px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
+                />
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => moveOffer(offer.id, -1)}
+                  className="rounded-lg border border-foreground/10 px-2 py-1 text-xs disabled:opacity-40"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  disabled={index === arr.length - 1}
+                  onClick={() => moveOffer(offer.id, 1)}
+                  className="rounded-lg border border-foreground/10 px-2 py-1 text-xs disabled:opacity-40"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchOffers({ items: arr.filter((o) => o.id !== offer.id) })
+                  }
+                  className="rounded-lg border border-red-500/20 px-2 py-1 text-xs text-red-700 dark:text-red-300"
+                >
+                  {t("common.delete")}
+                </button>
+              </div>
+              <input
+                value={offer.description}
+                maxLength={LINK_PAGE_OFFER_DESCRIPTION_MAX}
+                onChange={(e) => updateOffer(offer.id, { description: e.target.value })}
+                placeholder={t("links.offersItemDescriptionPlaceholder")}
+                className="w-full rounded-lg border border-foreground/15 bg-background px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
+              />
+              <textarea
+                value={offer.message}
+                maxLength={LINK_PAGE_OFFER_MESSAGE_MAX}
+                rows={2}
+                onChange={(e) => updateOffer(offer.id, { message: e.target.value })}
+                placeholder={t("links.offersItemMessagePlaceholder")}
+                className="w-full rounded-lg border border-foreground/15 bg-background px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
+              />
+            </div>
+          ))}
+          {contact.offers.items.length > 0 ? (
+            <p className="text-xs text-foreground/50">{t("links.offersItemMessageHint")}</p>
+          ) : null}
         </div>
       </section>
 

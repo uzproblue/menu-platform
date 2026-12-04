@@ -52,6 +52,46 @@ describe("buildLinksPublicContact", () => {
     assert.deepEqual(buildLinksPublicContact(c)?.serviceFee, { percent: 10.56 });
   });
 
+  it("exposes offers only when enabled, with an item and a WhatsApp number", () => {
+    const c = emptyLinkPageContact();
+    c.reservation.whatsappPhone = "+7 777 111 51 00"; // reservation itself stays off
+    c.offers = {
+      enabled: true,
+      banner: {
+        title: " Deals ",
+        subtitle: "",
+        accentColor: "#aa3300",
+        imageUrl: "",
+        translations: [{ lang: "ru", title: "Акции", subtitle: "" }],
+      },
+      items: [
+        {
+          id: "o1",
+          title: "2 for 1",
+          description: "",
+          message: "Hi!",
+          translations: [{ lang: "ru", title: "2 по цене 1", description: "" }],
+        },
+        { id: "o2", title: "  ", description: "", message: "", translations: [] },
+      ],
+    };
+    const out = buildLinksPublicContact(c);
+    assert.equal(out?.reservation, undefined);
+    assert.equal(out?.offers?.whatsappPhone, "77771115100");
+    assert.equal(out?.offers?.banner.title, "Deals");
+    assert.equal(out?.offers?.banner.translations[0]?.lang, "RU");
+    assert.equal(out?.offers?.items.length, 1);
+
+    c.offers.enabled = false;
+    assert.equal(buildLinksPublicContact(c), undefined);
+    c.offers.enabled = true;
+    c.reservation.whatsappPhone = "";
+    assert.equal(buildLinksPublicContact(c), undefined);
+    c.reservation.whatsappPhone = "77771115100";
+    c.offers.items = [];
+    assert.equal(buildLinksPublicContact(c), undefined);
+  });
+
   it("exposes the review url when set", () => {
     const c = emptyLinkPageContact();
     assert.equal(buildLinksPublicContact(c), undefined);

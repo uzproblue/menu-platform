@@ -36,6 +36,30 @@ export type LinksPublicContact = {
   review?: { url: string };
   /** Present only when the fee is enabled and the percent is greater than 0. */
   serviceFee?: { percent: number };
+  /** Present only when offers are enabled, have an item, and a WhatsApp number is set. */
+  offers?: LinksPublicOffers;
+};
+
+export type LinksPublicOffer = {
+  id: string;
+  title: string;
+  description: string;
+  message: string;
+  translations: { lang: string; title: string; description: string }[];
+};
+
+export type LinksPublicOffers = {
+  /** Digits only; the reservation WhatsApp number. */
+  whatsappPhone: string;
+  messageLang: string;
+  banner: {
+    title: string;
+    subtitle: string;
+    accentColor: string;
+    imageUrl: string;
+    translations: { lang: string; title: string; subtitle: string }[];
+  };
+  items: LinksPublicOffer[];
 };
 
 export type LinksPublicExportTranslation = {
@@ -95,9 +119,64 @@ export type LinksPublicExportSource = {
   }>;
 };
 
+/**
+ * Offers go public only when enabled, at least one offer has a title, and the
+ * reservation WhatsApp number is valid (the reservation itself may be off).
+ */
+function buildLinksPublicOffers(
+  contact: LinkPageContact,
+  phoneDigits: string,
+  publicBaseUrl?: string,
+): LinksPublicOffers | undefined {
+  const src = contact.offers;
+  if (!src?.enabled || phoneDigits.length < 8) return undefined;
+  const items = (src.items ?? [])
+    .filter((i) => i.title?.trim())
+    .map((i) => ({
+      id: i.id,
+      title: i.title.trim(),
+      description: (i.description ?? "").trim(),
+      message: (i.message ?? "").trim(),
+      translations: (i.translations ?? [])
+        .filter((t) => t.lang?.trim() && t.title?.trim())
+        .map((t) => ({
+          lang: t.lang.trim().toUpperCase(),
+          title: t.title.trim(),
+          description: (t.description ?? "").trim(),
+        })),
+    }));
+  if (items.length === 0) return undefined;
+
+  const b = src.banner;
+  const imageRaw = b?.imageUrl?.trim() ?? "";
+  const imageUrl =
+    imageRaw && publicBaseUrl
+      ? (expandR2AssetToPublicUrl(imageRaw, publicBaseUrl) ?? imageRaw)
+      : imageRaw;
+  return {
+    whatsappPhone: phoneDigits,
+    messageLang: contact.reservation?.messageLang?.trim().toUpperCase() ?? "",
+    banner: {
+      title: b?.title?.trim() ?? "",
+      subtitle: b?.subtitle?.trim() ?? "",
+      accentColor: /^#[0-9a-fA-F]{6}$/.test(b?.accentColor ?? "") ? b!.accentColor : "",
+      imageUrl,
+      translations: (b?.translations ?? [])
+        .filter((t) => t.lang?.trim() && (t.title?.trim() || t.subtitle?.trim()))
+        .map((t) => ({
+          lang: t.lang.trim().toUpperCase(),
+          title: (t.title ?? "").trim(),
+          subtitle: (t.subtitle ?? "").trim(),
+        })),
+    },
+    items,
+  };
+}
+
 /** Strip empty values; drop reservation unless enabled with a phone number. */
 export function buildLinksPublicContact(
   contact: LinkPageContact | null | undefined,
+  publicBaseUrl?: string,
 ): LinksPublicContact | undefined {
   if (!contact) return undefined;
   const out: LinksPublicContact = {};
@@ -151,6 +230,9 @@ export function buildLinksPublicContact(
     const percent = Math.round(Math.min(100, fee.percent) * 100) / 100;
     if (percent > 0) out.serviceFee = { percent };
   }
+
+  const offers = buildLinksPublicOffers(contact, phone, publicBaseUrl);
+  if (offers) out.offers = offers;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -195,6 +277,6 @@ export function buildLinksPublicExport(
             title: t.title.trim(),
           })),
       })),
-    contact: buildLinksPublicContact(source.contact),
+    contact: buildLinksPublicContact(source.contact, publicBaseUrl),
   };
 }

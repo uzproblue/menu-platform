@@ -42,7 +42,61 @@ export type LinkPageContact = {
   review: { url: string };
   /** Shown on the public links page when enabled and percent is greater than 0. */
   serviceFee: LinkPageServiceFee;
+  /** Offers banner + sheet; each offer opens a WhatsApp chat with prefilled text. */
+  offers: LinkPageOffers;
 };
+
+export const LINK_PAGE_OFFERS_MAX = 10;
+export const LINK_PAGE_OFFER_TITLE_MAX = 60;
+export const LINK_PAGE_OFFER_DESCRIPTION_MAX = 160;
+export const LINK_PAGE_OFFER_MESSAGE_MAX = 500;
+export const LINK_PAGE_OFFERS_BANNER_TITLE_MAX = 60;
+export const LINK_PAGE_OFFERS_BANNER_SUBTITLE_MAX = 100;
+
+export type LinkPageOfferTranslation = {
+  lang: string;
+  title: string;
+  description: string;
+};
+
+export type LinkPageOffer = {
+  id: string;
+  title: string;
+  description: string;
+  /** Prefilled WhatsApp text. Empty = generated from the title. */
+  message: string;
+  translations: LinkPageOfferTranslation[];
+};
+
+export type LinkPageOffersBannerTranslation = {
+  lang: string;
+  title: string;
+  subtitle: string;
+};
+
+export type LinkPageOffersBanner = {
+  title: string;
+  subtitle: string;
+  /** `#rrggbb` or empty. */
+  accentColor: string;
+  /** R2 object key / asset URL, or empty. */
+  imageUrl: string;
+  translations: LinkPageOffersBannerTranslation[];
+};
+
+export type LinkPageOffers = {
+  enabled: boolean;
+  banner: LinkPageOffersBanner;
+  items: LinkPageOffer[];
+};
+
+export function emptyLinkPageOffers(): LinkPageOffers {
+  return {
+    enabled: false,
+    banner: { title: "", subtitle: "", accentColor: "", imageUrl: "", translations: [] },
+    items: [],
+  };
+}
 
 export type LinkPageServiceFee = {
   enabled: boolean;
@@ -73,6 +127,7 @@ export function emptyLinkPageContact(): LinkPageContact {
     },
     review: { url: "" },
     serviceFee: { enabled: false, percent: 0 },
+    offers: emptyLinkPageOffers(),
   };
 }
 
