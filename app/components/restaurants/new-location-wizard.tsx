@@ -12,6 +12,7 @@ import type {
 import { useI18n } from "../i18n-provider";
 import { LocationWizardMenuPreview } from "./location-wizard-menu-preview";
 import { DEFAULT_LOCATION_TIMEZONE } from "@/lib/location-timezones";
+import { parseServiceFeePercentInput } from "@/lib/service-fee";
 import { DEFAULT_LOCATION_TRANSLATION_SELECTION } from "@/lib/menu-translation-langs";
 import type { NewLocationWizardProps } from "./location-wizard/types";
 import { WizardStepBasics } from "./location-wizard/wizard-step-basics";
@@ -66,6 +67,8 @@ export function NewLocationWizard({
   const [enabledCategoryIds, setEnabledCategoryIds] = useState<string[]>([]);
   const [ordersEnabled, setOrdersEnabled] = useState(false);
   const [loyaltyPushEnabled, setLoyaltyPushEnabled] = useState(false);
+  const [serviceFeeEnabled, setServiceFeeEnabled] = useState(false);
+  const [serviceFeePercentText, setServiceFeePercentText] = useState("0");
   const [customDomain, setCustomDomain] = useState("");
   const [copyMenuFromLocationId, setCopyMenuFromLocationId] = useState<string>("catalog");
   const [existingLocations, setExistingLocations] = useState<
@@ -171,6 +174,8 @@ export function NewLocationWizard({
         );
         setOrdersEnabled(loc.ordersEnabled ?? false);
         setLoyaltyPushEnabled(loc.loyaltyPushEnabled ?? false);
+        setServiceFeeEnabled(loc.serviceFeeEnabled ?? false);
+        setServiceFeePercentText(String(loc.serviceFeePercent ?? 0));
         setLogoFile(null);
         setLogoPreviewUrl((prev) => {
           if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
@@ -215,6 +220,12 @@ export function NewLocationWizard({
       return;
     }
     if (createdLocationId) {
+      const parsedServiceFeePercent = parseServiceFeePercentInput(serviceFeePercentText);
+      if (parsedServiceFeePercent === null && serviceFeeEnabled) {
+        setStepError(t("restaurants.newWizard.errServiceFeePercent"));
+        return;
+      }
+      const serviceFeePercent = parsedServiceFeePercent ?? 0;
       setIsSavingStep1(true);
       try {
         let uploadedLogoUrl: string | undefined;
@@ -254,6 +265,8 @@ export function NewLocationWizard({
               twoGisExportCategoryIds,
               ordersEnabled,
               loyaltyPushEnabled,
+              serviceFeeEnabled,
+              serviceFeePercent,
               customDomain: customDomain.trim() || null,
             }),
           },
@@ -294,6 +307,8 @@ export function NewLocationWizard({
         );
         setOrdersEnabled(loc.ordersEnabled ?? false);
         setLoyaltyPushEnabled(loc.loyaltyPushEnabled ?? false);
+        setServiceFeeEnabled(loc.serviceFeeEnabled ?? false);
+        setServiceFeePercentText(String(loc.serviceFeePercent ?? 0));
         setLogoFile(null);
         setCoverFile(null);
         setLogoPreviewUrl((prev) => {
@@ -474,6 +489,10 @@ export function NewLocationWizard({
             setOrdersEnabled={setOrdersEnabled}
             loyaltyPushEnabled={loyaltyPushEnabled}
             setLoyaltyPushEnabled={setLoyaltyPushEnabled}
+            serviceFeeEnabled={serviceFeeEnabled}
+            setServiceFeeEnabled={setServiceFeeEnabled}
+            serviceFeePercentText={serviceFeePercentText}
+            setServiceFeePercentText={setServiceFeePercentText}
             isLoadingLocationEdit={isLoadingLocationEdit}
             editLoadError={editLoadError}
             isSavingStep1={isSavingStep1}

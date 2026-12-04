@@ -860,6 +860,12 @@ export const enMessages: Messages = {
   "restaurants.newWizard.loyaltyPushEnabled": "Active loyalty push",
   "restaurants.newWizard.loyaltyPushEnabledHint":
     "When on, guests who are not signed in see the loyalty enrollment popup after choosing a language.",
+  "restaurants.newWizard.serviceFeeEnabled": "Show service fee to guests",
+  "restaurants.newWizard.serviceFeeHint":
+    "When on, guests see a \"Service fee: X%\" note in the cart. Display only: totals and orders are not changed or calculated.",
+  "restaurants.newWizard.serviceFeePercent": "Service fee percentage",
+  "restaurants.newWizard.errServiceFeePercent":
+    "Service fee must be a number between 0 and 100.",
   "restaurants.newWizard.logoUrlOrPath": "Logo URL or path",
   "restaurants.newWizard.categoryCoverAlt": "{name} category cover",
   "restaurants.newWizard.previewPlaceholderName": "Your restaurant",

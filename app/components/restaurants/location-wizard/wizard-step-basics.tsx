@@ -73,6 +73,10 @@ type WizardStepBasicsProps = {
   setOrdersEnabled: (v: boolean) => void;
   loyaltyPushEnabled: boolean;
   setLoyaltyPushEnabled: (v: boolean) => void;
+  serviceFeeEnabled: boolean;
+  setServiceFeeEnabled: (v: boolean) => void;
+  serviceFeePercentText: string;
+  setServiceFeePercentText: (v: string) => void;
   customDomain?: string;
   setCustomDomain?: (v: string) => void;
   existingLocations?: Array<{ id: string; name: string; type?: "dine_in" | "delivery" }>;
@@ -151,6 +155,10 @@ export function WizardStepBasics({
   setOrdersEnabled,
   loyaltyPushEnabled,
   setLoyaltyPushEnabled,
+  serviceFeeEnabled,
+  setServiceFeeEnabled,
+  serviceFeePercentText,
+  setServiceFeePercentText,
   isLoadingLocationEdit,
   editLoadError,
   isSavingStep1,
@@ -459,6 +467,40 @@ export function WizardStepBasics({
                 <p className="mt-1 text-xs text-foreground/55">
                   {t("restaurants.newWizard.loyaltyPushEnabledHint")}
                 </p>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="inline-flex items-center gap-2 text-sm text-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={serviceFeeEnabled}
+                    onChange={(e) => setServiceFeeEnabled(e.target.checked)}
+                    disabled={formDisabled}
+                  />
+                  {t("restaurants.newWizard.serviceFeeEnabled")}
+                </label>
+                <p className="mt-1 text-xs text-foreground/55">
+                  {t("restaurants.newWizard.serviceFeeHint")}
+                </p>
+                <div className="mt-2 max-w-[10rem]">
+                  <label
+                    className="text-xs font-medium text-foreground/70"
+                    htmlFor="nw-service-fee-percent"
+                  >
+                    {t("restaurants.newWizard.serviceFeePercent")}
+                  </label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      id="nw-service-fee-percent"
+                      type="text"
+                      inputMode="decimal"
+                      value={serviceFeePercentText}
+                      onChange={(e) => setServiceFeePercentText(e.target.value)}
+                      disabled={formDisabled || !serviceFeeEnabled}
+                      className="w-full rounded-xl border border-foreground/15 bg-background/80 px-3 py-2 text-sm text-foreground outline-none ring-foreground/20 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    />
+                    <span className="text-sm text-foreground/60">%</span>
+                  </div>
+                </div>
               </div>
             </>
           )}

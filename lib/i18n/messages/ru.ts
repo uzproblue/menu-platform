@@ -864,6 +864,12 @@ export const ruMessages: Messages = {
   "restaurants.newWizard.loyaltyPushEnabled": "Активный push лояльности",
   "restaurants.newWizard.loyaltyPushEnabledHint":
     "Если включено, гости без входа видят окно регистрации в программе лояльности после выбора языка.",
+  "restaurants.newWizard.serviceFeeEnabled": "Показывать гостям сервисный сбор",
+  "restaurants.newWizard.serviceFeeHint":
+    "Если включено, гости видят в корзине строку «Сервисный сбор: X%». Только отображение: суммы и заказы не изменяются и не рассчитываются.",
+  "restaurants.newWizard.serviceFeePercent": "Процент сервисного сбора",
+  "restaurants.newWizard.errServiceFeePercent":
+    "Сервисный сбор должен быть числом от 0 до 100.",
   "restaurants.newWizard.logoUrlOrPath": "URL или путь к логотипу",
   "restaurants.newWizard.categoryCoverAlt": "Обложка категории «{name}»",
   "restaurants.newWizard.previewPlaceholderName": "Ваш ресторан",

@@ -8,6 +8,7 @@ import {
   updateLocationDetailsWithAuthServer,
 } from "@/lib/auth-api";
 import { validateTranslationLangsInput } from "@/lib/menu-translation-langs";
+import { parseServiceFeePercentInput } from "@/lib/service-fee";
 import {
   isLocationExportStrict,
   purgeLocationPublicExportUrl,
@@ -111,6 +112,8 @@ export async function PATCH(
     twoGisExportCategoryIds?: string[];
     ordersEnabled?: boolean;
     loyaltyPushEnabled?: boolean;
+    serviceFeeEnabled?: boolean;
+    serviceFeePercent?: number;
     customDomain?: string | null;
   } = {};
 
@@ -400,6 +403,28 @@ export async function PATCH(
     }
     payload.loyaltyPushEnabled = o.loyaltyPushEnabled;
   }
+  if ("serviceFeeEnabled" in o) {
+    if (typeof o.serviceFeeEnabled !== "boolean") {
+      return NextResponse.json(
+        { error: "invalid_body", message: "serviceFeeEnabled must be a boolean" },
+        { status: 400 },
+      );
+    }
+    payload.serviceFeeEnabled = o.serviceFeeEnabled;
+  }
+  if ("serviceFeePercent" in o) {
+    const percent = parseServiceFeePercentInput(o.serviceFeePercent);
+    if (percent === null) {
+      return NextResponse.json(
+        {
+          error: "invalid_body",
+          message: "serviceFeePercent must be a number between 0 and 100",
+        },
+        { status: 400 },
+      );
+    }
+    payload.serviceFeePercent = percent;
+  }
   if ("customDomain" in o) {
     if (o.customDomain !== null && typeof o.customDomain !== "string") {
       return NextResponse.json(
@@ -429,13 +454,15 @@ export async function PATCH(
     payload.twoGisExportCategoryIds === undefined &&
     payload.ordersEnabled === undefined &&
     payload.loyaltyPushEnabled === undefined &&
+    payload.serviceFeeEnabled === undefined &&
+    payload.serviceFeePercent === undefined &&
     payload.customDomain === undefined
   ) {
     return NextResponse.json(
       {
         error: "invalid_body",
         message:
-          "at least one of name, currency, timezone, logoUrl, qrCenterImageUrl, address, translationLangs, posOrganizationId, posTerminalGroupId, posApiToken, externalMenuId, chefAlertChatId, instagramUrl, twoGisUrl, twoGisExportCategoryIds, ordersEnabled, loyaltyPushEnabled, customDomain is required",
+          "at least one of name, currency, timezone, logoUrl, qrCenterImageUrl, address, translationLangs, posOrganizationId, posTerminalGroupId, posApiToken, externalMenuId, chefAlertChatId, instagramUrl, twoGisUrl, twoGisExportCategoryIds, ordersEnabled, loyaltyPushEnabled, serviceFeeEnabled, serviceFeePercent, customDomain is required",
       },
       { status: 400 },
     );

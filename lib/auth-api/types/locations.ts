@@ -39,6 +39,9 @@ export type Location = {
   ordersEnabled: boolean;
   /** When true, menu-customer auto-opens loyalty enrollment after language selection. */
   loyaltyPushEnabled?: boolean;
+  /** Display-only service fee shown to guests in menu-customer. */
+  serviceFeeEnabled?: boolean;
+  serviceFeePercent?: number;
   /** Optional custom domain for delivery storefront routing via Cloudflare KV. */
   customDomain?: string | null;
   isDefault: boolean;
@@ -164,6 +167,8 @@ export type UpdateLocationDetailsInput = {
   twoGisExportCategoryIds?: string[];
   ordersEnabled?: boolean;
   loyaltyPushEnabled?: boolean;
+  serviceFeeEnabled?: boolean;
+  serviceFeePercent?: number;
   customDomain?: string | null;
 };
 
@@ -194,6 +199,8 @@ export type UpdateLocationDetailsResponse = {
     twoGisExportCategoryIds?: string[];
     ordersEnabled: boolean;
     loyaltyPushEnabled?: boolean;
+    serviceFeeEnabled?: boolean;
+    serviceFeePercent?: number;
     customDomain?: string | null;
     isDefault: boolean;
     isActive: boolean;

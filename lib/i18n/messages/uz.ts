@@ -856,6 +856,12 @@ export const uzMessages: Messages = {
   "restaurants.newWizard.loyaltyPushEnabled": "Faol sodiqlik push",
   "restaurants.newWizard.loyaltyPushEnabledHint":
     "Yoqilganda, tizimga kirmagan mehmonlar til tanlangandan keyin sodiqlik dasturiga yozilish oynasini ko'radi.",
+  "restaurants.newWizard.serviceFeeEnabled": "Mehmonlarga xizmat haqini ko'rsatish",
+  "restaurants.newWizard.serviceFeeHint":
+    "Yoqilganda, mehmonlar savatda \"Xizmat haqi: X%\" yozuvini ko'radi. Faqat ko'rsatish uchun: summalar va buyurtmalar o'zgartirilmaydi va hisoblanmaydi.",
+  "restaurants.newWizard.serviceFeePercent": "Xizmat haqi foizi",
+  "restaurants.newWizard.errServiceFeePercent":
+    "Xizmat haqi 0 dan 100 gacha bo'lgan son bo'lishi kerak.",
   "restaurants.newWizard.logoUrlOrPath": "Logo URL yoki yo'l",
   "restaurants.newWizard.categoryCoverAlt": "{name} kategoriyasi muqovasi",
   "restaurants.newWizard.previewPlaceholderName": "Restoraningiz",
