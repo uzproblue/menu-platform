@@ -154,7 +154,7 @@ function SortHeader({
   );
 }
 
-export function LoyaltyMembersClient() {
+export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean }) {
   const { t, locale } = useI18n();
   const [guests, setGuests] = useState<LoyaltyGuest[]>([]);
   const [total, setTotal] = useState(0);
@@ -202,6 +202,12 @@ export function LoyaltyMembersClient() {
   const [noteInput, setNoteInput] = useState("");
   const [mutating, setMutating] = useState(false);
   const mutationAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
+  const [reviewRequestSendingId, setReviewRequestSendingId] = useState<string | null>(null);
+  const [reviewRequestNotice, setReviewRequestNotice] = useState<{
+    orderId: string;
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
 
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [selectAllCap, setSelectAllCap] = useState(100);
@@ -458,6 +464,8 @@ export function LoyaltyMembersClient() {
     setSelected(guest);
     setDetailError(null);
     setMutationError(null);
+    setReviewRequestNotice(null);
+    setReviewRequestSendingId(null);
     mutationAttempt.current = null;
     setDetailLoading(true);
     setTransactions([]);
@@ -547,6 +555,52 @@ export function LoyaltyMembersClient() {
       setMutationError(e instanceof Error ? e.message : t("loyalty.errAdjustPoints"));
     } finally {
       setMutating(false);
+    }
+  }
+
+  async function sendReviewRequest(order: LoyaltyGuestOrder) {
+    if (!selected || !isOwner) return;
+    setReviewRequestSendingId(order.id);
+    setReviewRequestNotice(null);
+    try {
+      const res = await fetch(
+        `/api/settings/loyalty/guests/${encodeURIComponent(selected.id)}/review-request`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ externalOrderId: order.externalOrderId }),
+        },
+      );
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        channel?: string;
+        message?: string;
+        error?: string;
+        reason?: string;
+      } | null;
+      if (!res.ok || data?.ok === false) {
+        throw new Error(
+          data?.message ??
+            data?.reason ??
+            data?.error ??
+            t("loyalty.reviewRequestSendFailed"),
+        );
+      }
+      setReviewRequestNotice({
+        orderId: order.id,
+        kind: "ok",
+        text: t("loyalty.reviewRequestSent", {
+          channel: data?.channel ?? "—",
+        }),
+      });
+    } catch (e) {
+      setReviewRequestNotice({
+        orderId: order.id,
+        kind: "error",
+        text: e instanceof Error ? e.message : t("loyalty.reviewRequestSendFailed"),
+      });
+    } finally {
+      setReviewRequestSendingId(null);
     }
   }
 
@@ -1436,6 +1490,34 @@ export function LoyaltyMembersClient() {
                                 ))
                               )}
                             </ul>
+                          ) : null}
+                          {open && isOwner && !order.voided && order.locationId && !order.review ? (
+                            <div className="border-t border-foreground/8 px-3 py-3">
+                              <button
+                                type="button"
+                                className="rounded-lg border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs font-medium hover:bg-foreground/10 disabled:opacity-50"
+                                disabled={reviewRequestSendingId === order.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void sendReviewRequest(order);
+                                }}
+                              >
+                                {reviewRequestSendingId === order.id
+                                  ? t("loyalty.sendingReviewRequest")
+                                  : t("loyalty.sendReviewRequest")}
+                              </button>
+                              {reviewRequestNotice?.orderId === order.id ? (
+                                <p
+                                  className={
+                                    reviewRequestNotice.kind === "ok"
+                                      ? "mt-2 text-xs text-emerald-700 dark:text-emerald-300"
+                                      : "mt-2 text-xs text-red-700 dark:text-red-300"
+                                  }
+                                >
+                                  {reviewRequestNotice.text}
+                                </p>
+                              ) : null}
+                            </div>
                           ) : null}
                           {open && order.review ? (
                             <div className="border-t border-foreground/8 px-3 py-3">

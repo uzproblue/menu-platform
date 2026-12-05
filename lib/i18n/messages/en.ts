@@ -862,7 +862,7 @@ export const enMessages: Messages = {
     "When on, guests who are not signed in see the loyalty enrollment popup after choosing a language.",
   "restaurants.newWizard.serviceFeeEnabled": "Show service fee to guests",
   "restaurants.newWizard.serviceFeeHint":
-    "When on, guests see a \"Service fee: X%\" note in the cart. Display only: totals and orders are not changed or calculated.",
+    "When on, guests see a \"Service charge X%\" note on the home page and in the cart. Display only: totals and orders are not changed or calculated.",
   "restaurants.newWizard.serviceFeePercent": "Service fee percentage",
   "restaurants.newWizard.errServiceFeePercent":
     "Service fee must be a number between 0 and 100.",
@@ -2105,6 +2105,10 @@ export const enMessages: Messages = {
   "reviews.chip.small_portion": "Small portion",
   "reviews.chip.slow_cooked": "Took too long",
   "loyalty.reviewBadgeTitle": "Guest review",
+  "loyalty.sendReviewRequest": "Send review request",
+  "loyalty.sendingReviewRequest": "Sending…",
+  "loyalty.reviewRequestSent": "Review request sent via {channel}.",
+  "loyalty.reviewRequestSendFailed": "Could not send the review request.",
   "loyalty.generalReviews": "General reviews",
   "reviewRequests.pageTitle": "Review requests",
   "reviewRequests.pageSubtitle": "Automatically ask guests to review their visit right after the order closes.",

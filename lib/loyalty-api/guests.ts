@@ -130,3 +130,27 @@ export async function sendGuestsWhatsappBlastWithAuthServer(
     body,
   });
 }
+
+export type SendGuestReviewRequestResponse =
+  | { ok: true; status: "sent"; channel: string }
+  | {
+      ok: false;
+      status: "skipped" | "failed" | "duplicate";
+      reason?: string;
+      message?: string;
+    };
+
+export async function sendGuestReviewRequestWithAuthServer(
+  accessToken: string,
+  restaurantId: string | undefined,
+  guestId: string,
+  body: { externalOrderId: string },
+) {
+  return loyaltyApiJson<SendGuestReviewRequestResponse>({
+    path: `/api/admin/guests/${encodeURIComponent(guestId)}/review-request`,
+    method: "POST",
+    accessToken,
+    restaurantId,
+    body,
+  });
+}

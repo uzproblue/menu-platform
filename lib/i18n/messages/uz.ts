@@ -858,7 +858,7 @@ export const uzMessages: Messages = {
     "Yoqilganda, tizimga kirmagan mehmonlar til tanlangandan keyin sodiqlik dasturiga yozilish oynasini ko'radi.",
   "restaurants.newWizard.serviceFeeEnabled": "Mehmonlarga xizmat haqini ko'rsatish",
   "restaurants.newWizard.serviceFeeHint":
-    "Yoqilganda, mehmonlar savatda \"Xizmat haqi: X%\" yozuvini ko'radi. Faqat ko'rsatish uchun: summalar va buyurtmalar o'zgartirilmaydi va hisoblanmaydi.",
+    "Yoqilganda, mehmonlar bosh sahifada va savatda \"Xizmat haqi X%\" yozuvini ko'radi. Faqat ko'rsatish uchun: summalar va buyurtmalar o'zgartirilmaydi va hisoblanmaydi.",
   "restaurants.newWizard.serviceFeePercent": "Xizmat haqi foizi",
   "restaurants.newWizard.errServiceFeePercent":
     "Xizmat haqi 0 dan 100 gacha bo'lgan son bo'lishi kerak.",
@@ -2108,6 +2108,10 @@ export const uzMessages: Messages = {
   "reviews.chip.small_portion": "Porsiya kichik",
   "reviews.chip.slow_cooked": "Uzoq tayyorlandi",
   "loyalty.reviewBadgeTitle": "Mehmon sharhi",
+  "loyalty.sendReviewRequest": "Sharh so‘rovini yuborish",
+  "loyalty.sendingReviewRequest": "Yuborilmoqda…",
+  "loyalty.reviewRequestSent": "Sharh so‘rovi {channel} orqali yuborildi.",
+  "loyalty.reviewRequestSendFailed": "Sharh so‘rovini yuborib bo‘lmadi.",
   "loyalty.generalReviews": "Umumiy sharhlar",
   "reviewRequests.pageTitle": "Sharh so'rovlari",
   "reviewRequests.pageSubtitle": "Buyurtma yopilgandan so'ng mehmonlardan tashrif haqida sharh qoldirishni avtomatik so'rang.",

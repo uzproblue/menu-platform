@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { getServerSession } from "next-auth/next";
 import { LoyaltyMembersClient } from "@/app/components/loyalty/loyalty-members-client";
+import { authOptions } from "@/lib/auth-options";
 import { getServerT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,6 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function LoyaltyMembersPage() {
   const { t } = await getServerT();
+  const session = await getServerSession(authOptions);
+  const isOwner = Boolean(session?.user?.isOwner);
 
   return (
     <div className="w-full max-w-[1600px]">
@@ -20,7 +24,7 @@ export default async function LoyaltyMembersPage() {
           {t("loyalty.membersSubtitle")}
         </p>
         <div className="mt-6">
-          <LoyaltyMembersClient />
+          <LoyaltyMembersClient isOwner={isOwner} />
         </div>
       </div>
     </div>

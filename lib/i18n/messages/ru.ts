@@ -866,7 +866,7 @@ export const ruMessages: Messages = {
     "Если включено, гости без входа видят окно регистрации в программе лояльности после выбора языка.",
   "restaurants.newWizard.serviceFeeEnabled": "Показывать гостям сервисный сбор",
   "restaurants.newWizard.serviceFeeHint":
-    "Если включено, гости видят в корзине строку «Сервисный сбор: X%». Только отображение: суммы и заказы не изменяются и не рассчитываются.",
+    "Если включено, гости видят на главной странице и в корзине строку «Обслуживание X%». Только отображение: суммы и заказы не изменяются и не рассчитываются.",
   "restaurants.newWizard.serviceFeePercent": "Процент сервисного сбора",
   "restaurants.newWizard.errServiceFeePercent":
     "Сервисный сбор должен быть числом от 0 до 100.",
@@ -2132,6 +2132,10 @@ export const ruMessages: Messages = {
   "reviews.chip.small_portion": "Маленькая порция",
   "reviews.chip.slow_cooked": "Долго готовили",
   "loyalty.reviewBadgeTitle": "Отзыв гостя",
+  "loyalty.sendReviewRequest": "Отправить запрос отзыва",
+  "loyalty.sendingReviewRequest": "Отправка…",
+  "loyalty.reviewRequestSent": "Запрос отзыва отправлен через {channel}.",
+  "loyalty.reviewRequestSendFailed": "Не удалось отправить запрос отзыва.",
   "loyalty.generalReviews": "Общие отзывы",
   "reviewRequests.pageTitle": "Запросы отзывов",
   "reviewRequests.pageSubtitle": "Автоматически просите гостей оставить отзыв о визите сразу после закрытия заказа.",
