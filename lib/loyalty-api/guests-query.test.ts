@@ -11,6 +11,8 @@ describe("buildGuestsListQuery", () => {
       walletPlatform: "apple",
       iikoMatched: false,
       marketingConsent: true,
+      hasOrders: true,
+      isLegacy: false,
       minVisits: 2,
       maxBalance: 100,
       sort: "visitCount",
@@ -26,6 +28,8 @@ describe("buildGuestsListQuery", () => {
     assert.equal(params.get("walletPlatform"), "apple");
     assert.equal(params.get("iikoMatched"), "false");
     assert.equal(params.get("marketingConsent"), "true");
+    assert.equal(params.get("hasOrders"), "true");
+    assert.equal(params.get("isLegacy"), "false");
     assert.equal(params.get("minVisits"), "2");
     assert.equal(params.get("maxBalance"), "100");
     assert.equal(params.get("sort"), "visitCount");

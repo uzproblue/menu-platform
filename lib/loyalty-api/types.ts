@@ -280,6 +280,8 @@ export type GuestsListParams = {
   iikoMatched?: boolean;
   marketingConsent?: boolean;
   acquisitionSource?: string;
+  /** When set, filter by presence of non-voided GuestOrder rows. */
+  hasOrders?: boolean;
   page?: number;
   limit?: number;
   sort?: GuestsListSort;

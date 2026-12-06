@@ -89,6 +89,7 @@ export async function GET(req: Request) {
     iikoMatched: parseOptionalBool(searchParams.get("iikoMatched")),
     marketingConsent: parseOptionalBool(searchParams.get("marketingConsent")),
     acquisitionSource: searchParams.get("acquisitionSource")?.trim() || undefined,
+    hasOrders: parseOptionalBool(searchParams.get("hasOrders")),
     page: parseOptionalInt(searchParams.get("page")),
     limit: parseOptionalInt(searchParams.get("limit")),
     sort,

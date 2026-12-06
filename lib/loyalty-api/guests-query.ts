@@ -50,6 +50,9 @@ export function buildGuestsListQuery(params: GuestsListParams = {}): string {
   if (params.acquisitionSource?.trim()) {
     searchParams.set("acquisitionSource", params.acquisitionSource.trim());
   }
+  if (typeof params.hasOrders === "boolean") {
+    searchParams.set("hasOrders", params.hasOrders ? "true" : "false");
+  }
   if (typeof params.page === "number" && Number.isFinite(params.page)) {
     searchParams.set("page", String(Math.max(1, Math.floor(params.page))));
   }
