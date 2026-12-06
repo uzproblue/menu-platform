@@ -1,11 +1,14 @@
 "use client";
 
 import { StarIcon } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type {
   LoyaltyReviewListItem,
   LoyaltyReviewsResponse,
   LoyaltyReviewsSummary,
+  LoyaltySentReviewRequest,
+  LoyaltySentReviewRequestsResponse,
 } from "@/lib/loyalty-api/types";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +46,16 @@ const PAGE_SIZE = 20;
 const ALL_LOCATIONS = "__all__";
 
 type LocationOption = { id: string; name: string };
+
+function channelLabel(
+  channel: string | null,
+  t: (key: string) => string,
+): string {
+  if (channel === "webpush") return t("reviews.requests.channel.webpush");
+  if (channel === "whatsapp") return t("reviews.requests.channel.whatsapp");
+  if (channel === "telegram") return t("reviews.requests.channel.telegram");
+  return channel?.trim() || "—";
+}
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
@@ -183,6 +196,13 @@ export function LoyaltyReviewsClient() {
   const [selected, setSelected] = useState<LoyaltyReviewListItem | null>(null);
   const requestSeq = useRef(0);
 
+  const [sentRequests, setSentRequests] = useState<LoyaltySentReviewRequest[]>([]);
+  const [sentTotal, setSentTotal] = useState(0);
+  const [sentLoading, setSentLoading] = useState(true);
+  const [sentLoadingMore, setSentLoadingMore] = useState(false);
+  const [sentError, setSentError] = useState<string | null>(null);
+  const sentRequestSeq = useRef(0);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -223,6 +243,17 @@ export function LoyaltyReviewsClient() {
     [locations, t],
   );
 
+  const filterParams = useCallback(
+    (offset: number) => {
+      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+      if (locationId !== ALL_LOCATIONS) params.set("locationId", locationId);
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      return params;
+    },
+    [from, locationId, to],
+  );
+
   const load = useCallback(
     async (offset: number) => {
       const seq = ++requestSeq.current;
@@ -231,11 +262,7 @@ export function LoyaltyReviewsClient() {
       else setLoading(true);
       setError(null);
       try {
-        const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
-        if (locationId !== ALL_LOCATIONS) params.set("locationId", locationId);
-        if (from) params.set("from", from);
-        if (to) params.set("to", to);
-        const res = await fetch(`/api/settings/loyalty/reviews?${params.toString()}`, {
+        const res = await fetch(`/api/settings/loyalty/reviews?${filterParams(offset).toString()}`, {
           cache: "no-store",
         });
         if (seq !== requestSeq.current) return;
@@ -257,12 +284,49 @@ export function LoyaltyReviewsClient() {
         }
       }
     },
-    [from, locationId, t, to],
+    [filterParams, t],
+  );
+
+  const loadSent = useCallback(
+    async (offset: number) => {
+      const seq = ++sentRequestSeq.current;
+      const append = offset > 0;
+      if (append) setSentLoadingMore(true);
+      else setSentLoading(true);
+      setSentError(null);
+      try {
+        const res = await fetch(
+          `/api/settings/loyalty/review-requests/sent?${filterParams(offset).toString()}`,
+          { cache: "no-store" },
+        );
+        if (seq !== sentRequestSeq.current) return;
+        if (!res.ok) {
+          setSentError(await readErrorMessage(res, t("reviews.requests.loadFailed")));
+          return;
+        }
+        const data = (await res.json()) as LoyaltySentReviewRequestsResponse;
+        if (seq !== sentRequestSeq.current) return;
+        setSentTotal(data.total);
+        setSentRequests((prev) => (append ? [...prev, ...data.requests] : data.requests));
+      } catch {
+        if (seq === sentRequestSeq.current) setSentError(t("reviews.requests.loadFailed"));
+      } finally {
+        if (seq === sentRequestSeq.current) {
+          setSentLoading(false);
+          setSentLoadingMore(false);
+        }
+      }
+    },
+    [filterParams, t],
   );
 
   useEffect(() => {
     void load(0);
   }, [load]);
+
+  useEffect(() => {
+    void loadSent(0);
+  }, [loadSent]);
 
   const filtersActive = locationId !== ALL_LOCATIONS || from !== "" || to !== "";
 
@@ -437,6 +501,125 @@ export function LoyaltyReviewsClient() {
           ) : null}
         </div>
       ) : null}
+
+      <section className="space-y-4 pt-2">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">{t("reviews.requests.title")}</h2>
+          <p className="mt-1 text-sm text-foreground/60">{t("reviews.requests.subtitle")}</p>
+        </div>
+
+        {sentError ? (
+          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            {sentError}
+          </p>
+        ) : null}
+
+        <div className="overflow-hidden rounded-xl border border-foreground/10">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("reviews.requests.table.guest")}</TableHead>
+                <TableHead>{t("reviews.requests.table.channel")}</TableHead>
+                <TableHead>{t("reviews.requests.table.status")}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t("reviews.requests.table.location")}
+                </TableHead>
+                <TableHead className="text-right">{t("reviews.requests.table.date")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sentLoading && sentRequests.length === 0
+                ? Array.from({ length: 4 }).map((_, i) => (
+                    <TableRow key={`sent-skeleton-${i}`}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="size-8 rounded-full" />
+                          <Skeleton className="h-4 w-32" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="h-5 w-20" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="h-5 w-20" />
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Skeleton className="h-4 w-24" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="ml-auto h-4 w-24" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                : null}
+              {!sentLoading && sentRequests.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-sm text-foreground/60">
+                    {filtersActive
+                      ? t("reviews.requests.emptyFiltered")
+                      : t("reviews.requests.empty")}
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              {sentRequests.map((request) => (
+                <TableRow key={request.id}>
+                  <TableCell>
+                    <Link
+                      href={`/loyalty/members?guest=${encodeURIComponent(request.guest.id)}`}
+                      className="flex items-center gap-2.5 font-medium hover:underline"
+                    >
+                      <Avatar>
+                        <AvatarFallback>
+                          {guestInitials(request.guest.name, request.guest.phoneE164)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span>{request.guest.name?.trim() || request.guest.phoneE164}</span>
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{channelLabel(request.channel, t)}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={request.reviewed ? "secondary" : "outline"}>
+                      {request.reviewed
+                        ? t("reviews.requests.status.reviewed")
+                        : t("reviews.requests.status.awaiting")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="hidden text-foreground/70 sm:table-cell">
+                    {locationNames.get(request.locationId) ?? request.locationId}
+                  </TableCell>
+                  <TableCell className="text-right text-foreground/70">
+                    {formatReviewDate(request.createdAt, locale)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+
+        {sentRequests.length > 0 ? (
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-xs text-foreground/50">
+              {t("reviews.requests.shown", {
+                shown: sentRequests.length,
+                total: sentTotal,
+              })}
+            </p>
+            {sentRequests.length < sentTotal ? (
+              <Button
+                variant="outline"
+                disabled={sentLoadingMore}
+                onClick={() => void loadSent(sentRequests.length)}
+              >
+                {sentLoadingMore
+                  ? t("reviews.requests.loadingMore")
+                  : t("reviews.requests.loadMore")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
 
       <ReviewDialog
         review={selected}

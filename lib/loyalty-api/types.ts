@@ -192,6 +192,24 @@ export type LoyaltyReviewsResponse = {
   offset: number;
 };
 
+export type LoyaltySentReviewRequest = {
+  id: string;
+  guestId: string;
+  guest: { id: string; name: string | null; phoneE164: string };
+  locationId: string;
+  externalOrderId: string;
+  channel: string | null;
+  createdAt: string;
+  reviewed: boolean;
+};
+
+export type LoyaltySentReviewRequestsResponse = {
+  requests: LoyaltySentReviewRequest[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
 export type LoyaltyGuestOrder = {
   id: string;
   externalOrderId: string;
