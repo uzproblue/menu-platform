@@ -284,6 +284,8 @@ export type GuestsListParams = {
   minBalance?: number;
   maxBalance?: number;
   verified?: "whatsapp" | "telegram" | "any" | "none";
+  /** Blast reachability: whatsapp | telegram | wallet | webpush | any | none */
+  channel?: "whatsapp" | "telegram" | "wallet" | "webpush" | "any" | "none";
   hasWallet?: boolean;
   walletPlatform?: "apple" | "google";
   iikoMatched?: boolean;

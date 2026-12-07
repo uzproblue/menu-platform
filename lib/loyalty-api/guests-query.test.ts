@@ -7,6 +7,7 @@ describe("buildGuestsListQuery", () => {
     const qs = buildGuestsListQuery({
       q: "ada",
       verified: "whatsapp",
+      channel: "webpush",
       hasWallet: true,
       walletPlatform: "apple",
       iikoMatched: false,
@@ -24,6 +25,7 @@ describe("buildGuestsListQuery", () => {
     const params = new URLSearchParams(qs.replace(/^\?/, ""));
     assert.equal(params.get("q"), "ada");
     assert.equal(params.get("verified"), "whatsapp");
+    assert.equal(params.get("channel"), "webpush");
     assert.equal(params.get("hasWallet"), "true");
     assert.equal(params.get("walletPlatform"), "apple");
     assert.equal(params.get("iikoMatched"), "false");

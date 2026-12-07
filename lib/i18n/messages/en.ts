@@ -1512,6 +1512,10 @@ export const enMessages: Messages = {
   "loyalty.channelTelegram": "Telegram",
   "loyalty.channelWallet": "Wallet",
   "loyalty.channelWebpush": "Web push",
+  "loyalty.channelAny": "Any channel",
+  "loyalty.channelFilter": "Reachable channel",
+  "loyalty.channelFilterHint":
+    "Members who can receive blasts on this channel right now.",
   "loyalty.walletCol": "Wallet",
   "loyalty.walletNone": "None",
   "loyalty.membersWalletApple": "Apple · iPhone",

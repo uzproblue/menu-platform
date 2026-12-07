@@ -32,6 +32,7 @@ export function buildGuestsListQuery(params: GuestsListParams = {}): string {
     searchParams.set("maxBalance", String(Math.floor(params.maxBalance)));
   }
   if (params.verified) searchParams.set("verified", params.verified);
+  if (params.channel) searchParams.set("channel", params.channel);
   if (typeof params.hasWallet === "boolean") {
     searchParams.set("hasWallet", params.hasWallet ? "true" : "false");
   }

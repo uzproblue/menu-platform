@@ -1513,6 +1513,10 @@ export const uzMessages: Messages = {
   "loyalty.channelTelegram": "Telegram",
   "loyalty.channelWallet": "Hamyon",
   "loyalty.channelWebpush": "Web push",
+  "loyalty.channelAny": "Har qanday kanal",
+  "loyalty.channelFilter": "Mavjud kanal",
+  "loyalty.channelFilterHint":
+    "Hozir shu kanal orqali yuborish mumkin bo‘lgan a’zolar.",
   "loyalty.walletCol": "Hamyon",
   "loyalty.walletNone": "Yo'q",
   "loyalty.membersWalletApple": "Apple · iPhone",

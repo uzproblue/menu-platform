@@ -1537,6 +1537,10 @@ export const ruMessages: Messages = {
   "loyalty.channelTelegram": "Telegram",
   "loyalty.channelWallet": "Кошелёк",
   "loyalty.channelWebpush": "Web push",
+  "loyalty.channelAny": "Любой канал",
+  "loyalty.channelFilter": "Доступный канал",
+  "loyalty.channelFilterHint":
+    "Участники, которым сейчас можно отправить рассылку по этому каналу.",
   "loyalty.walletCol": "Кошелёк",
   "loyalty.walletNone": "Нет",
   "loyalty.membersWalletApple": "Apple · iPhone",

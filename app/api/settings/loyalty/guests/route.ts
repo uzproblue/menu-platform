@@ -64,6 +64,16 @@ export async function GET(req: Request) {
     verifiedRaw === "none"
       ? verifiedRaw
       : undefined;
+  const channelRaw = searchParams.get("channel")?.trim().toLowerCase() ?? "";
+  const channel =
+    channelRaw === "whatsapp" ||
+    channelRaw === "telegram" ||
+    channelRaw === "wallet" ||
+    channelRaw === "webpush" ||
+    channelRaw === "any" ||
+    channelRaw === "none"
+      ? channelRaw
+      : undefined;
   const walletPlatformRaw =
     searchParams.get("walletPlatform")?.trim().toLowerCase() ?? "";
   const walletPlatform =
@@ -84,6 +94,7 @@ export async function GET(req: Request) {
     minBalance: parseOptionalInt(searchParams.get("minBalance")),
     maxBalance: parseOptionalInt(searchParams.get("maxBalance")),
     verified,
+    channel,
     hasWallet: parseOptionalBool(searchParams.get("hasWallet")),
     walletPlatform,
     iikoMatched: parseOptionalBool(searchParams.get("iikoMatched")),

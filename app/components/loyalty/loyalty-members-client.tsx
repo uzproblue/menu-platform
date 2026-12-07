@@ -73,6 +73,14 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
 type StatusFilter = "" | "active" | "blocked";
 type MemberTab = "registered" | "legacy" | "everyone";
 type VerifiedFilter = "" | "whatsapp" | "telegram" | "any" | "none";
+type ChannelFilter =
+  | ""
+  | "whatsapp"
+  | "telegram"
+  | "wallet"
+  | "webpush"
+  | "any"
+  | "none";
 type TriFilter = "" | "true" | "false";
 type WalletPlatformFilter = "" | "apple" | "google";
 type AcquisitionSourceFilter = "" | "2gis" | "direct";
@@ -90,6 +98,7 @@ type AppliedFilters = {
   minBalance: string;
   maxBalance: string;
   verified: VerifiedFilter;
+  channel: ChannelFilter;
   hasWallet: TriFilter;
   hasOrders: TriFilter;
   walletPlatform: WalletPlatformFilter;
@@ -110,6 +119,7 @@ const DEFAULT_FILTERS: AppliedFilters = {
   minBalance: "",
   maxBalance: "",
   verified: "",
+  channel: "",
   hasWallet: "",
   hasOrders: "",
   walletPlatform: "",
@@ -227,6 +237,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
   const [minBalanceDraft, setMinBalanceDraft] = useState("");
   const [maxBalanceDraft, setMaxBalanceDraft] = useState("");
   const [verifiedDraft, setVerifiedDraft] = useState<VerifiedFilter>("");
+  const [channelDraft, setChannelDraft] = useState<ChannelFilter>("");
   const [hasWalletDraft, setHasWalletDraft] = useState<TriFilter>("");
   const [hasOrdersDraft, setHasOrdersDraft] = useState<TriFilter>("");
   const [walletPlatformDraft, setWalletPlatformDraft] =
@@ -309,6 +320,19 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
     [t],
   );
 
+  const channelItems = useMemo(
+    () => [
+      { value: ANY_VALUE, label: t("loyalty.filterAny") },
+      { value: "whatsapp", label: t("loyalty.channelWhatsapp") },
+      { value: "telegram", label: t("loyalty.channelTelegram") },
+      { value: "wallet", label: t("loyalty.channelWallet") },
+      { value: "webpush", label: t("loyalty.channelWebpush") },
+      { value: "any", label: t("loyalty.channelAny") },
+      { value: "none", label: t("loyalty.channelsNone") },
+    ],
+    [t],
+  );
+
   const triItems = useMemo(
     () => [
       { value: ANY_VALUE, label: t("loyalty.filterAny") },
@@ -356,6 +380,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
         minBalance: parseNonNegIntInput(applied.minBalance),
         maxBalance: parseNonNegIntInput(applied.maxBalance),
         verified: applied.verified || undefined,
+        channel: applied.channel || undefined,
         hasWallet: parseTriBool(applied.hasWallet),
         hasOrders: parseTriBool(applied.hasOrders),
         walletPlatform: applied.walletPlatform || undefined,
@@ -417,6 +442,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
       setMinBalanceDraft("");
       setMaxBalanceDraft("");
       setVerifiedDraft("");
+      setChannelDraft("");
       setHasWalletDraft("");
       setHasOrdersDraft("");
       setWalletPlatformDraft("");
@@ -473,6 +499,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
       minBalance: minBalanceDraft,
       maxBalance: maxBalanceDraft,
       verified: verifiedDraft,
+      channel: channelDraft,
       hasWallet: hasWalletDraft,
       hasOrders: hasOrdersDraft,
       walletPlatform: walletPlatformDraft,
@@ -504,6 +531,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
     setMinBalanceDraft("");
     setMaxBalanceDraft("");
     setVerifiedDraft("");
+    setChannelDraft("");
     setHasWalletDraft("");
     setHasOrdersDraft("");
     setWalletPlatformDraft("");
@@ -1001,6 +1029,28 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
                 value={maxBalanceDraft}
                 onChange={(e) => setMaxBalanceDraft(e.target.value)}
               />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{t("loyalty.channelFilter")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("loyalty.channelFilterHint")}
+              </p>
+              <Select
+                value={selectValue(channelDraft)}
+                items={channelItems}
+                onValueChange={(value) => setChannelDraft(fromSelectValue(value, ""))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  {channelItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>{t("loyalty.verifiedFilter")}</Label>
