@@ -796,11 +796,56 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
     return t("loyalty.walletUnknown");
   }
 
-  function verifyBadges(guest: LoyaltyGuest) {
-    const badges: string[] = [];
-    if (guest.whatsappVerifiedAt) badges.push(t("loyalty.verifyWhatsapp"));
-    if (guest.telegramVerifiedAt) badges.push(t("loyalty.verifyTelegram"));
-    return badges.length > 0 ? badges.join(" · ") : t("loyalty.verifyNone");
+  function guestChannels(guest: LoyaltyGuest): Array<{
+    key: "whatsapp" | "telegram" | "wallet" | "webpush";
+    label: string;
+  }> {
+    const channels = guest.channels;
+    const available: Array<{
+      key: "whatsapp" | "telegram" | "wallet" | "webpush";
+      label: string;
+    }> = [];
+    // Prefer API-enriched flags; fall back to verify/wallet fields if older API.
+    const whatsapp =
+      channels?.whatsapp ?? Boolean(guest.whatsappVerifiedAt && guest.phoneE164);
+    const telegram = channels?.telegram ?? Boolean(guest.telegramVerifiedAt);
+    const wallet = channels?.wallet ?? Boolean(guest.walletInstalledAt);
+    const webpush = channels?.webpush ?? false;
+    if (whatsapp) {
+      available.push({ key: "whatsapp", label: t("loyalty.channelWhatsapp") });
+    }
+    if (telegram) {
+      available.push({ key: "telegram", label: t("loyalty.channelTelegram") });
+    }
+    if (wallet) {
+      available.push({ key: "wallet", label: t("loyalty.channelWallet") });
+    }
+    if (webpush) {
+      available.push({ key: "webpush", label: t("loyalty.channelWebpush") });
+    }
+    return available;
+  }
+
+  function channelBadges(guest: LoyaltyGuest) {
+    const available = guestChannels(guest);
+    if (available.length === 0) {
+      return (
+        <span className="text-foreground/45">{t("loyalty.channelsNone")}</span>
+      );
+    }
+    return (
+      <span className="inline-flex flex-wrap gap-1">
+        {available.map((ch) => (
+          <Badge
+            key={ch.key}
+            variant="secondary"
+            className="px-1.5 py-0 text-[10px] font-medium"
+          >
+            {ch.label}
+          </Badge>
+        ))}
+      </span>
+    );
   }
 
   function acquisitionSourceLabel(source: string | null | undefined): string {
@@ -1249,7 +1294,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
                 <TableHead className="w-10" />
                 <TableHead>{t("common.name")}</TableHead>
                 <TableHead>{t("loyalty.phone")}</TableHead>
-                <TableHead>{t("loyalty.verified")}</TableHead>
+                <TableHead>{t("loyalty.channels")}</TableHead>
                 <TableHead>{t("loyalty.walletCol")}</TableHead>
                 <TableHead className="text-right">{t("loyalty.balance")}</TableHead>
               </TableRow>
@@ -1321,7 +1366,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
                   order={order}
                   onSort={onSort}
                 />
-                <TableHead scope="col">{t("loyalty.verified")}</TableHead>
+                <TableHead scope="col">{t("loyalty.channels")}</TableHead>
                 <SortHeader
                   label={t("loyalty.walletCol")}
                   field="walletPlatform"
@@ -1432,7 +1477,7 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
                     {g.phoneE164}
                   </TableCell>
                   <TableCell className="text-xs text-foreground/70">
-                    {verifyBadges(g)}
+                    {channelBadges(g)}
                   </TableCell>
                   <TableCell className="text-xs text-foreground/70">
                     {walletLabel(g)}
@@ -1546,8 +1591,8 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
                       {statusLabel(selected.status)}
                     </Badge>
                   </p>
-                  <p>
-                    {t("loyalty.verified")}: <strong>{verifyBadges(selected)}</strong>
+                  <p className="inline-flex flex-wrap items-center gap-2">
+                    {t("loyalty.channels")}: {channelBadges(selected)}
                   </p>
                   <p>
                     {t("loyalty.walletCol")}: <strong>{walletLabel(selected)}</strong>

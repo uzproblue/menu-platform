@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type {
   MarketingCampaign,
   MarketingCampaignFilters,
@@ -107,6 +109,7 @@ function formatWhen(iso: string, locale: string): string {
 
 export function LoyaltyBroadcastsClient() {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const [campaigns, setCampaigns] = useState<MarketingCampaign[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -411,7 +414,11 @@ export function LoyaltyBroadcastsClient() {
             </thead>
             <tbody>
               {campaigns.map((c) => (
-                <tr key={c.id} className="border-b border-foreground/5 last:border-0">
+                <tr
+                  key={c.id}
+                  className="cursor-pointer border-b border-foreground/5 last:border-0 hover:bg-foreground/[0.03]"
+                  onClick={() => router.push(`/loyalty/broadcasts/${encodeURIComponent(c.id)}`)}
+                >
                   <td className="whitespace-nowrap px-3 py-3 text-foreground/80">
                     {formatWhen(c.createdAt, locale)}
                   </td>
@@ -419,7 +426,13 @@ export function LoyaltyBroadcastsClient() {
                     {c.senderPhoneE164 || "—"}
                   </td>
                   <td className="max-w-[240px] truncate px-3 py-3" title={c.message}>
-                    {c.message}
+                    <Link
+                      href={`/loyalty/broadcasts/${encodeURIComponent(c.id)}`}
+                      className="hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {c.message}
+                    </Link>
                   </td>
                   <td className="px-3 py-3">{c.targeted}</td>
                   <td className="px-3 py-3 text-emerald-700 dark:text-emerald-300">{c.succeeded}</td>

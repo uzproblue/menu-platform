@@ -1,3 +1,10 @@
+export type LoyaltyGuestChannels = {
+  whatsapp: boolean;
+  telegram: boolean;
+  wallet: boolean;
+  webpush: boolean;
+};
+
 export type LoyaltyGuest = {
   id: string;
   restaurantId: string;
@@ -15,6 +22,8 @@ export type LoyaltyGuest = {
   legacyConvertedAt?: string | null;
   whatsappVerifiedAt?: string | null;
   telegramVerifiedAt?: string | null;
+  /** Blast reachability; present when API enriches the guest. */
+  channels?: LoyaltyGuestChannels;
   iikoCustomerId?: string | null;
   iikoPulledAt?: string | null;
   iikoWhenRegisteredAt?: string | null;
