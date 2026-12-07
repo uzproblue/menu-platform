@@ -27,6 +27,7 @@ const targetFolderMap: Record<UploadTarget, string> = {
   "temp-video": "temp-videos",
   "promotion-preview": "promotion-stories/previews",
   "promotion-story-media": "promotion-stories/media",
+  "link-page-media": "link-pages/media",
 };
 
 const allowedMimeTypes = new Set([

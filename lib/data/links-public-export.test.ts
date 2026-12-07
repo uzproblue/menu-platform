@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { emptyLinkPageContact } from "../link-page-contact.ts";
-import { buildLinksPublicContact } from "./links-public-export.ts";
+import { emptyLinkPageThemeMedia } from "../link-page-theme-media.ts";
+import {
+  buildLinksPublicContact,
+  buildLinksPublicThemeMedia,
+} from "./links-public-export.ts";
 
 describe("buildLinksPublicContact", () => {
   it("returns undefined for an empty contact", () => {
@@ -104,5 +108,31 @@ describe("buildLinksPublicContact", () => {
     assert.deepEqual(buildLinksPublicContact(c)?.review, {
       url: "https://guest-menu.loyaltering.online/loc-1/review",
     });
+  });
+});
+
+describe("buildLinksPublicThemeMedia", () => {
+  it("returns undefined when empty", () => {
+    assert.equal(buildLinksPublicThemeMedia(emptyLinkPageThemeMedia(), "https://cdn.example.com"), undefined);
+    assert.equal(buildLinksPublicThemeMedia(null, "https://cdn.example.com"), undefined);
+  });
+
+  it("expands R2 keys to public URLs", () => {
+    const media = emptyLinkPageThemeMedia();
+    media.heroImageUrl = "link-pages/media/r1/hero.jpg";
+    media.introVideoUrl = "https://cdn.example.com/already-absolute.mp4";
+    media.tileImageUrls = [
+      "link-pages/media/r1/tile-1.jpg",
+      " ",
+      "link-pages/media/r1/tile-2.jpg",
+    ];
+    const out = buildLinksPublicThemeMedia(media, "https://cdn.example.com");
+    assert.equal(out?.heroImageUrl, "https://cdn.example.com/link-pages/media/r1/hero.jpg");
+    assert.equal(out?.introVideoUrl, "https://cdn.example.com/already-absolute.mp4");
+    assert.deepEqual(out?.tileImageUrls, [
+      "https://cdn.example.com/link-pages/media/r1/tile-1.jpg",
+      "https://cdn.example.com/link-pages/media/r1/tile-2.jpg",
+    ]);
+    assert.equal(out?.featureImageUrl, undefined);
   });
 });

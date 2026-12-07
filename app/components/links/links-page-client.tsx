@@ -25,6 +25,12 @@ import {
   type LinkPageOffers,
   type LinkPageSocialKey,
 } from "@/lib/link-page-contact";
+import {
+  emptyLinkPageThemeMedia,
+  LINK_PAGE_THEME_TILE_IMAGES_MAX,
+  normalizeLinkPageThemeMedia,
+  type LinkPageThemeMedia,
+} from "@/lib/link-page-theme-media";
 import { expandR2AssetToPublicUrl } from "@/lib/r2-object-key";
 import { uploadFileToR2 } from "@/lib/r2-upload-client";
 
@@ -46,6 +52,7 @@ type LinkPageResponse = {
   customDomain?: string | null;
   links?: LinkDraft[];
   contact?: Partial<LinkPageContact>;
+  themeMedia?: Partial<LinkPageThemeMedia>;
   translationLangs?: string[];
   publicUrl?: string | null;
   message?: string;
@@ -170,9 +177,11 @@ export function LinksPageClient() {
   );
   const [links, setLinks] = useState<LinkDraft[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [themeMediaUploading, setThemeMediaUploading] = useState<string | null>(null);
   const [offerImageUploading, setOfferImageUploading] = useState(false);
   const [offerGalleryUploading, setOfferGalleryUploading] = useState<string | null>(null);
   const [contact, setContact] = useState<LinkPageContact>(emptyLinkPageContact());
+  const [themeMedia, setThemeMedia] = useState<LinkPageThemeMedia>(emptyLinkPageThemeMedia());
   const [serviceFeePercentText, setServiceFeePercentText] = useState("0");
   const serviceFeePercentTextRef = useRef(serviceFeePercentText);
   function updateServiceFeePercentText(next: string) {
@@ -222,6 +231,7 @@ export function LinksPageClient() {
       setTranslationLangs(langs);
       const nextContact = normalizeContact(data?.contact, langs);
       setContact(nextContact);
+      setThemeMedia(normalizeLinkPageThemeMedia(data?.themeMedia));
       updateServiceFeePercentText(String(nextContact.serviceFee.percent));
     } catch {
       setError(t("links.loadError"));
@@ -248,6 +258,51 @@ export function LinksPageClient() {
     }
   }
 
+  async function uploadThemeMediaSlot(
+    slot: "heroImageUrl" | "featureImageUrl" | `tile-${number}`,
+    file: File | null,
+  ) {
+    if (!file) return;
+    setThemeMediaUploading(slot);
+    setError(null);
+    try {
+      const key = await uploadFileToR2(file, "link-page-media");
+      setThemeMedia((prev) => {
+        if (slot === "heroImageUrl" || slot === "featureImageUrl") {
+          return { ...prev, [slot]: key };
+        }
+        const index = Number(slot.slice("tile-".length));
+        const tiles = Array.from(
+          { length: LINK_PAGE_THEME_TILE_IMAGES_MAX },
+          (_, i) => prev.tileImageUrls[i] ?? "",
+        );
+        tiles[index] = key;
+        return { ...prev, tileImageUrls: tiles };
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("links.themeMediaUploadError"));
+    } finally {
+      setThemeMediaUploading(null);
+    }
+  }
+
+  function clearThemeMediaSlot(
+    slot: "heroImageUrl" | "featureImageUrl" | `tile-${number}`,
+  ) {
+    setThemeMedia((prev) => {
+      if (slot === "heroImageUrl" || slot === "featureImageUrl") {
+        return { ...prev, [slot]: null };
+      }
+      const index = Number(slot.slice("tile-".length));
+      const tiles = Array.from(
+        { length: LINK_PAGE_THEME_TILE_IMAGES_MAX },
+        (_, i) => prev.tileImageUrls[i] ?? "",
+      );
+      tiles[index] = "";
+      return { ...prev, tileImageUrls: tiles };
+    });
+  }
+
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
@@ -272,6 +327,13 @@ export function LinksPageClient() {
           customDomain: customDomain.trim() || null,
           previousCustomDomain,
           links,
+          themeMedia: {
+            ...themeMedia,
+            tileImageUrls: themeMedia.tileImageUrls
+              .map((u) => u.trim())
+              .filter(Boolean)
+              .slice(0, LINK_PAGE_THEME_TILE_IMAGES_MAX),
+          },
           contact: {
             ...contact,
             serviceFee,
@@ -307,6 +369,9 @@ export function LinksPageClient() {
         if (!data.contact.serviceFee) nextContact.serviceFee = serviceFee;
         setContact(nextContact);
         updateServiceFeePercentText(String(nextContact.serviceFee.percent));
+      }
+      if (data?.themeMedia) {
+        setThemeMedia(normalizeLinkPageThemeMedia(data.themeMedia));
       }
     } catch {
       setError(t("links.saveError"));
@@ -633,6 +698,126 @@ export function LinksPageClient() {
           </select>
         </div>
       </section>
+
+      {themeId === "maxcreme" ? (
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("links.themeMediaSection")}
+            </h2>
+            <p className="mt-1 text-xs text-foreground/50">{t("links.themeMediaHint")}</p>
+          </div>
+
+          {(
+            [
+              {
+                key: "heroImageUrl" as const,
+                label: t("links.themeMediaHero"),
+                preview: themeMedia.heroImageUrl,
+              },
+              {
+                key: "featureImageUrl" as const,
+                label: t("links.themeMediaFeature"),
+                preview: themeMedia.featureImageUrl,
+              },
+            ] as const
+          ).map((slot) => {
+            const previewUrl = publicAssetUrl(slot.preview);
+            const uploading = themeMediaUploading === slot.key;
+            return (
+              <div key={slot.key} className="space-y-2">
+                <p className="text-sm font-medium">{slot.label}</p>
+                {previewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={previewUrl}
+                    alt=""
+                    className="max-h-40 w-full rounded-xl border border-foreground/10 object-cover"
+                  />
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center rounded-xl border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-foreground/5">
+                    {uploading ? t("links.themeMediaUploading") : t("links.themeMediaUpload")}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={Boolean(themeMediaUploading)}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        void uploadThemeMediaSlot(slot.key, file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {slot.preview ? (
+                    <button
+                      type="button"
+                      className="text-xs text-foreground/60 underline-offset-2 hover:underline"
+                      onClick={() => clearThemeMediaSlot(slot.key)}
+                    >
+                      {t("links.themeMediaRemove")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t("links.themeMediaTiles")}</p>
+            <p className="text-xs text-foreground/50">{t("links.themeMediaTilesHint")}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {Array.from({ length: LINK_PAGE_THEME_TILE_IMAGES_MAX }, (_, index) => {
+                const key = themeMedia.tileImageUrls[index] ?? null;
+                const previewUrl = publicAssetUrl(key);
+                const slotId = `tile-${index}` as const;
+                const uploading = themeMediaUploading === slotId;
+                return (
+                  <div
+                    key={slotId}
+                    className="space-y-2 rounded-xl border border-foreground/10 p-2"
+                  >
+                    <div className="aspect-[4/3] overflow-hidden rounded-lg bg-foreground/5">
+                      {previewUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={previewUrl} alt="" className="size-full object-cover" />
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <label className="inline-flex cursor-pointer items-center rounded-lg border border-foreground/15 px-2 py-1 text-xs font-medium hover:bg-foreground/5">
+                        {uploading
+                          ? t("links.themeMediaUploading")
+                          : t("links.themeMediaUpload")}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={Boolean(themeMediaUploading)}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] ?? null;
+                            void uploadThemeMediaSlot(slotId, file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {key ? (
+                        <button
+                          type="button"
+                          className="text-xs text-foreground/60 underline-offset-2 hover:underline"
+                          onClick={() => clearThemeMediaSlot(slotId)}
+                        >
+                          {t("links.themeMediaRemove")}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-4 rounded-2xl border border-foreground/10 bg-background/60 p-5">
         <div className="flex items-center justify-between gap-3">

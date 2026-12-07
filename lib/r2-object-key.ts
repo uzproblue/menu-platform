@@ -8,7 +8,8 @@ export function looksLikeR2ObjectKey(s: string): boolean {
     t.startsWith("locations/") ||
     t.startsWith("qr-center-images/") ||
     t.startsWith("videos/") ||
-    t.startsWith("promotion-stories/")
+    t.startsWith("promotion-stories/") ||
+    t.startsWith("link-pages/")
   );
 }
 

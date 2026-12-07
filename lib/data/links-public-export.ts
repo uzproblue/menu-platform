@@ -4,6 +4,10 @@ import {
   type LinkPageContact,
   type LinkPageSocialKey,
 } from "@/lib/link-page-contact";
+import {
+  emptyLinkPageThemeMedia,
+  type LinkPageThemeMedia,
+} from "@/lib/link-page-theme-media";
 import { expandR2AssetToPublicUrl } from "@/lib/r2-object-key";
 
 export const LINKS_PUBLIC_EXPORT_SCHEMA_VERSION = 3 as const;
@@ -87,6 +91,14 @@ export type LinksPublicExportLink = {
 /**
  * Public snapshot written to R2 after link-page save. Safe for anonymous guests.
  */
+/** Absolute public URLs for theme-pack media (optional; packs fall back to stock). */
+export type LinksPublicThemeMedia = {
+  heroImageUrl?: string;
+  featureImageUrl?: string;
+  introVideoUrl?: string;
+  tileImageUrls?: string[];
+};
+
 export type LinksPublicExport = {
   schemaVersion: typeof LINKS_PUBLIC_EXPORT_SCHEMA_VERSION;
   exportedAt: string;
@@ -101,6 +113,7 @@ export type LinksPublicExport = {
   translations: LinksPublicExportTranslation[];
   links: LinksPublicExportLink[];
   contact?: LinksPublicContact;
+  themeMedia?: LinksPublicThemeMedia;
 };
 
 export type LinksPublicExportSource = {
@@ -114,6 +127,7 @@ export type LinksPublicExportSource = {
   translationLangs?: string[];
   translations?: LinksPublicExportTranslation[];
   contact?: LinkPageContact | null;
+  themeMedia?: LinkPageThemeMedia | null;
   links: Array<{
     id: string;
     title: string;
@@ -122,6 +136,35 @@ export type LinksPublicExportSource = {
     translations?: LinksPublicExportLinkTranslation[];
   }>;
 };
+
+function expandMediaUrl(
+  raw: string | null | undefined,
+  publicBaseUrl: string,
+): string | undefined {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return undefined;
+  return expandR2AssetToPublicUrl(trimmed, publicBaseUrl) ?? trimmed;
+}
+
+/** Expand R2 keys; omit empty theme media entirely. */
+export function buildLinksPublicThemeMedia(
+  themeMedia: LinkPageThemeMedia | null | undefined,
+  publicBaseUrl: string,
+): LinksPublicThemeMedia | undefined {
+  const src = themeMedia ?? emptyLinkPageThemeMedia();
+  const out: LinksPublicThemeMedia = {};
+  const hero = expandMediaUrl(src.heroImageUrl, publicBaseUrl);
+  if (hero) out.heroImageUrl = hero;
+  const feature = expandMediaUrl(src.featureImageUrl, publicBaseUrl);
+  if (feature) out.featureImageUrl = feature;
+  const intro = expandMediaUrl(src.introVideoUrl, publicBaseUrl);
+  if (intro) out.introVideoUrl = intro;
+  const tiles = (src.tileImageUrls ?? [])
+    .map((u) => expandMediaUrl(u, publicBaseUrl))
+    .filter((u): u is string => Boolean(u));
+  if (tiles.length > 0) out.tileImageUrls = tiles;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 /**
  * Offers go public only when enabled, at least one offer has a title, and the
@@ -257,6 +300,8 @@ export function buildLinksPublicExport(
     expandR2AssetToPublicUrl(source.avatarUrl, publicBaseUrl) ??
     source.avatarUrl;
 
+  const themeMedia = buildLinksPublicThemeMedia(source.themeMedia, publicBaseUrl);
+
   return {
     schemaVersion: LINKS_PUBLIC_EXPORT_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
@@ -291,5 +336,6 @@ export function buildLinksPublicExport(
           })),
       })),
     contact: buildLinksPublicContact(source.contact, publicBaseUrl),
+    ...(themeMedia ? { themeMedia } : {}),
   };
 }

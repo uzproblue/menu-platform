@@ -103,6 +103,9 @@ export async function PUT(req: Request) {
     ...(body.contact && typeof body.contact === "object"
       ? { contact: body.contact }
       : {}),
+    ...(body.themeMedia && typeof body.themeMedia === "object"
+      ? { themeMedia: body.themeMedia }
+      : {}),
   };
 
   const result = await putRestaurantLinkPageWithAuthServer(
@@ -129,6 +132,7 @@ export async function PUT(req: Request) {
     translations: result.data.translations ?? [],
     links: result.data.links,
     contact: result.data.contact,
+    themeMedia: result.data.themeMedia,
     customDomain: result.data.customDomain,
     previousCustomDomain:
       previousCustomDomain !== undefined ? previousCustomDomain : null,

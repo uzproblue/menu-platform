@@ -21,6 +21,8 @@ export type LinkPageLink = {
 
 import type { LinkPageContact } from "../link-page-contact";
 export * from "../link-page-contact";
+import type { LinkPageThemeMedia } from "../link-page-theme-media";
+export * from "../link-page-theme-media";
 
 export type LinkPageThemeOption = {
   id: string;
@@ -39,6 +41,7 @@ export type RestaurantLinkPageResponse = {
   links: LinkPageLink[];
   translations: LinkPageTranslation[];
   contact: LinkPageContact;
+  themeMedia?: LinkPageThemeMedia;
   translationLangs: string[];
   updatedAt: string | null;
   options: LinkPageThemeOption[];
@@ -55,6 +58,7 @@ export type RestaurantLinkPageInput = {
   links: LinkPageLink[];
   translations?: LinkPageTranslation[];
   contact?: LinkPageContact;
+  themeMedia?: LinkPageThemeMedia;
 };
 
 export async function getRestaurantLinkPageWithAuthServer(
