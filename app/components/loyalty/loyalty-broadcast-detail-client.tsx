@@ -111,6 +111,25 @@ export function LoyaltyBroadcastDetailClient({ campaignId }: { campaignId: strin
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!campaign || campaign.status !== "sending") return;
+    const id = window.setInterval(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            `/api/settings/loyalty/marketing-campaigns/${encodeURIComponent(campaignId)}`,
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as { campaign?: MarketingCampaign };
+          if (data.campaign) setCampaign(data.campaign);
+        } catch {
+          /* ignore */
+        }
+      })();
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [campaign?.status, campaignId]);
+
   if (loading) {
     return (
       <div className="space-y-3">
@@ -197,6 +216,14 @@ export function LoyaltyBroadcastDetailClient({ campaignId }: { campaignId: strin
         <h2 className="text-sm font-medium text-foreground/70">
           {t("broadcasts.statsTitle")}
         </h2>
+        {campaign.status === "sending" ? (
+          <p className="mt-2 text-sm text-foreground/60">
+            {t("broadcasts.sendingProgress", {
+              done: String(campaign.succeeded + campaign.failed),
+              total: String(campaign.targeted),
+            })}
+          </p>
+        ) : null}
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-foreground/10 px-4 py-3">
             <p className="text-xs text-foreground/50">{t("broadcasts.colTargeted")}</p>

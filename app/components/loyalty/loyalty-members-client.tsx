@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { FilterIcon, UsersIcon } from "lucide-react";
 import type {
   GuestDetailResponse,
@@ -286,6 +287,15 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
     targeted: number;
     succeeded: number;
     failed: number;
+    campaignId?: string;
+    status?: string;
+  } | null>(null);
+  const [blastProgress, setBlastProgress] = useState<{
+    campaignId: string;
+    targeted: number;
+    succeeded: number;
+    failed: number;
+    status: string;
   } | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
@@ -789,6 +799,9 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
           message: payload.message,
           ...(payload.title ? { title: payload.title } : {}),
           ...(payload.url ? { url: payload.url } : {}),
+          ...(payload.variants && payload.variants.length > 0
+            ? { variants: payload.variants }
+            : {}),
         }),
       });
       if (!res.ok) {
@@ -798,18 +811,66 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
         targeted: number;
         succeeded: number;
         failed: number;
+        campaignId?: string;
+        status?: string;
       };
       setBlastResult({
         targeted: data.targeted,
         succeeded: data.succeeded,
         failed: data.failed,
+        campaignId: data.campaignId,
+        status: data.status,
       });
+      if (data.campaignId && data.status === "sending") {
+        setBlastProgress({
+          campaignId: data.campaignId,
+          targeted: data.targeted,
+          succeeded: data.succeeded,
+          failed: data.failed,
+          status: data.status,
+        });
+        setComposeChannel(null);
+      }
     } catch (e) {
       setBlastError(e instanceof Error ? e.message : t("loyalty.blastSendFailed"));
     } finally {
       setBlastSending(false);
     }
   }
+
+  useEffect(() => {
+    if (!blastProgress || blastProgress.status !== "sending") return;
+    const campaignId = blastProgress.campaignId;
+    const id = window.setInterval(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            `/api/settings/loyalty/marketing-campaigns/${encodeURIComponent(campaignId)}`,
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            campaign?: {
+              targeted: number;
+              succeeded: number;
+              failed: number;
+              status: string;
+            };
+          };
+          if (!data.campaign) return;
+          setBlastProgress({
+            campaignId,
+            targeted: data.campaign.targeted,
+            succeeded: data.campaign.succeeded,
+            failed: data.campaign.failed,
+            status: data.campaign.status,
+          });
+        } catch {
+          /* ignore poll errors */
+        }
+      })();
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [blastProgress?.campaignId, blastProgress?.status]);
 
   function statusLabel(status: string): string {
     if (status === "active") return t("loyalty.statusActive");
@@ -1314,6 +1375,41 @@ export function LoyaltyMembersClient({ isOwner = false }: { isOwner?: boolean })
           ) : null}
         </CardContent>
       </Card>
+
+      {blastProgress ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3 text-sm">
+          <p>
+            {blastProgress.status === "sending"
+              ? t("loyalty.blastProgress", {
+                  done: String(blastProgress.succeeded + blastProgress.failed),
+                  total: String(blastProgress.targeted),
+                })
+              : t("loyalty.whatsappSendResult", {
+                  targeted: String(blastProgress.targeted),
+                  succeeded: String(blastProgress.succeeded),
+                  failed: String(blastProgress.failed),
+                })}
+          </p>
+          <div className="flex items-center gap-2">
+            {blastProgress.status === "sending" ? (
+              <Link
+                href={`/loyalty/broadcasts/${encodeURIComponent(blastProgress.campaignId)}`}
+                className="text-sm underline-offset-2 hover:underline"
+              >
+                {t("loyalty.blastViewProgress")}
+              </Link>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setBlastProgress(null)}
+            >
+              {t("common.close")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <LoyaltyMemberBlastModals
         selectedCount={checkedIds.size}

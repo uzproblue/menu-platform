@@ -53,6 +53,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     filters?: unknown;
     message?: unknown;
+    variants?: unknown;
   } | null;
   if (!body || typeof body.message !== "string") {
     return NextResponse.json(
@@ -65,11 +66,18 @@ export async function POST(req: Request) {
     body.filters && typeof body.filters === "object" && !Array.isArray(body.filters)
       ? (body.filters as Record<string, unknown>)
       : {};
+  const variants = Array.isArray(body.variants)
+    ? body.variants.filter((v): v is string => typeof v === "string")
+    : undefined;
 
   const result = await createMarketingCampaignWithAuthServer(
     token,
     access.restaurantId,
-    { filters, message: body.message },
+    {
+      filters,
+      message: body.message,
+      ...(variants ? { variants } : {}),
+    },
   );
   if (!result.ok) {
     return NextResponse.json(

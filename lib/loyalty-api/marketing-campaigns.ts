@@ -24,12 +24,15 @@ export type MarketingCampaign = {
   restaurantId: string;
   status: string;
   channel: string;
+  purpose?: "default" | "marketing";
   message: string;
+  variants?: string[];
   senderPhoneE164: string;
   filters: Record<string, unknown>;
   targeted: number;
   succeeded: number;
   failed: number;
+  cursor?: number;
   errorSample: Array<{ guestId: string; message: string }>;
   createdAt: string;
   completedAt: string | null;
@@ -43,6 +46,7 @@ export type MarketingCampaignPreview = {
   marketingReady: boolean;
   senderPhoneE164: string | null;
   filters: Record<string, unknown>;
+  estimatedMinutes?: number;
 };
 
 export async function listMarketingCampaignsWithAuthServer(
@@ -87,7 +91,11 @@ export async function previewMarketingCampaignWithAuthServer(
 export async function createMarketingCampaignWithAuthServer(
   accessToken: string,
   restaurantId: string | undefined,
-  input: { filters: MarketingCampaignFilters; message: string },
+  input: {
+    filters: MarketingCampaignFilters;
+    message: string;
+    variants?: string[];
+  },
 ) {
   return loyaltyApiJson<{ campaign: MarketingCampaign }>({
     path: "/api/admin/marketing-campaigns",

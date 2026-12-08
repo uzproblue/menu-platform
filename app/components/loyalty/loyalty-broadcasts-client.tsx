@@ -132,6 +132,8 @@ export function LoyaltyBroadcastsClient() {
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const [message, setMessage] = useState("");
+  const [variant2, setVariant2] = useState("");
+  const [variant3, setVariant3] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendResult, setSendResult] = useState<MarketingCampaign | null>(null);
@@ -147,23 +149,29 @@ export function LoyaltyBroadcastsClient() {
     }
   }, []);
 
-  const loadCampaigns = useCallback(async () => {
-    setListLoading(true);
-    setListError(null);
+  const loadCampaigns = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) {
+      setListLoading(true);
+      setListError(null);
+    }
     try {
       const res = await fetch("/api/settings/loyalty/marketing-campaigns");
       if (!res.ok) {
-        setListError(await readErrorMessage(res, t("broadcasts.loadFailed")));
-        setCampaigns([]);
+        if (!opts?.silent) {
+          setListError(await readErrorMessage(res, t("broadcasts.loadFailed")));
+          setCampaigns([]);
+        }
         return;
       }
       const data = (await res.json()) as { campaigns?: MarketingCampaign[] };
       setCampaigns(Array.isArray(data.campaigns) ? data.campaigns : []);
     } catch {
-      setListError(t("broadcasts.loadFailed"));
-      setCampaigns([]);
+      if (!opts?.silent) {
+        setListError(t("broadcasts.loadFailed"));
+        setCampaigns([]);
+      }
     } finally {
-      setListLoading(false);
+      if (!opts?.silent) setListLoading(false);
     }
   }, [t]);
 
@@ -297,11 +305,22 @@ export function LoyaltyBroadcastsClient() {
     setPreview(null);
     setPreviewError(null);
     setMessage("");
+    setVariant2("");
+    setVariant3("");
     setSendError(null);
     setSendResult(null);
     setWhatsappError(null);
     void loadMarketingWhatsapp();
   }
+
+  useEffect(() => {
+    const hasSending = campaigns.some((c) => c.status === "sending");
+    if (!hasSending) return;
+    const id = window.setInterval(() => {
+      void loadCampaigns({ silent: true });
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [campaigns, loadCampaigns]);
 
   function closeWizard() {
     stopQrPoll();
@@ -342,12 +361,14 @@ export function LoyaltyBroadcastsClient() {
     setSending(true);
     setSendError(null);
     try {
+      const variants = [variant2, variant3].map((v) => v.trim()).filter(Boolean);
       const res = await fetch("/api/settings/loyalty/marketing-campaigns", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           filters: draftToFilters(audience),
           message,
+          ...(variants.length > 0 ? { variants } : {}),
         }),
       });
       if (!res.ok) {
@@ -435,9 +456,18 @@ export function LoyaltyBroadcastsClient() {
                     </Link>
                   </td>
                   <td className="px-3 py-3">{c.targeted}</td>
-                  <td className="px-3 py-3 text-emerald-700 dark:text-emerald-300">{c.succeeded}</td>
+                  <td className="px-3 py-3 text-emerald-700 dark:text-emerald-300">
+                    {c.status === "sending"
+                      ? t("broadcasts.sendingProgress", {
+                          done: String(c.succeeded + c.failed),
+                          total: String(c.targeted),
+                        })
+                      : c.succeeded}
+                  </td>
                   <td className="px-3 py-3 text-red-700 dark:text-red-300">{c.failed}</td>
-                  <td className="px-3 py-3 font-medium">{successRate(c)}</td>
+                  <td className="px-3 py-3 font-medium">
+                    {c.status === "sending" ? t("broadcasts.statusSending") : successRate(c)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -675,13 +705,25 @@ export function LoyaltyBroadcastsClient() {
                         <p className="text-sm text-red-600 dark:text-red-300">{previewError}</p>
                       ) : null}
                       {preview ? (
-                        <p className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-sm">
-                          {t("broadcasts.audiencePreview", {
-                            matching: String(preview.matching),
-                            reachable: String(preview.reachable),
-                          })}
-                          {preview.capped ? ` ${t("broadcasts.audienceCapped")}` : ""}
-                        </p>
+                        <div className="space-y-1 rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-sm">
+                          <p>
+                            {t("broadcasts.audiencePreview", {
+                              matching: String(preview.matching),
+                              reachable: String(preview.reachable),
+                            })}
+                            {preview.capped ? ` ${t("broadcasts.audienceCapped")}` : ""}
+                          </p>
+                          {preview.reachable > 0 ? (
+                            <p className="text-xs text-foreground/55">
+                              {t("broadcasts.eta", {
+                                minutes: String(
+                                  preview.estimatedMinutes ??
+                                    Math.max(1, Math.ceil((preview.reachable * 18) / 60)),
+                                ),
+                              })}
+                            </p>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
                   ) : null}
@@ -705,6 +747,29 @@ export function LoyaltyBroadcastsClient() {
                         placeholder={t("broadcasts.messagePlaceholder")}
                       />
                       <p className="text-xs text-foreground/50">{message.length}/4096</p>
+                      <p className="text-xs text-foreground/55">{t("broadcasts.placeholdersHint")}</p>
+                      <label className="flex flex-col gap-1 text-xs text-foreground/70">
+                        {t("broadcasts.variantLabel", { n: "2" })}
+                        <textarea
+                          value={variant2}
+                          onChange={(e) => setVariant2(e.target.value)}
+                          rows={3}
+                          maxLength={4096}
+                          className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2 text-sm text-foreground"
+                          placeholder={t("broadcasts.variantPlaceholder")}
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-xs text-foreground/70">
+                        {t("broadcasts.variantLabel", { n: "3" })}
+                        <textarea
+                          value={variant3}
+                          onChange={(e) => setVariant3(e.target.value)}
+                          rows={3}
+                          maxLength={4096}
+                          className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2 text-sm text-foreground"
+                          placeholder={t("broadcasts.variantPlaceholder")}
+                        />
+                      </label>
                     </div>
                   ) : null}
 
@@ -737,11 +802,15 @@ export function LoyaltyBroadcastsClient() {
                       ) : null}
                       {sendResult ? (
                         <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-200">
-                          {t("broadcasts.sendSuccess", {
-                            succeeded: String(sendResult.succeeded),
-                            failed: String(sendResult.failed),
-                            targeted: String(sendResult.targeted),
-                          })}
+                          {sendResult.status === "sending"
+                            ? t("broadcasts.sendQueued", {
+                                targeted: String(sendResult.targeted),
+                              })
+                            : t("broadcasts.sendSuccess", {
+                                succeeded: String(sendResult.succeeded),
+                                failed: String(sendResult.failed),
+                                targeted: String(sendResult.targeted),
+                              })}
                         </p>
                       ) : null}
                     </div>

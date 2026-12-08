@@ -32,6 +32,7 @@ export async function POST(req: Request) {
     title?: unknown;
     url?: unknown;
     locationId?: unknown;
+    variants?: unknown;
   } | null;
   if (!body) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
@@ -71,6 +72,10 @@ export async function POST(req: Request) {
     );
   }
 
+  const variants = Array.isArray(body.variants)
+    ? body.variants.filter((v): v is string => typeof v === "string")
+    : undefined;
+
   const result = await sendGuestBlastWithAuthServer(token, access.restaurantId, {
     channel,
     guestIds,
@@ -78,6 +83,7 @@ export async function POST(req: Request) {
     ...(typeof body.title === "string" ? { title: body.title } : {}),
     ...(typeof body.url === "string" ? { url: body.url } : {}),
     ...(typeof body.locationId === "string" ? { locationId: body.locationId } : {}),
+    ...(variants ? { variants } : {}),
   });
   if (!result.ok) {
     return NextResponse.json(

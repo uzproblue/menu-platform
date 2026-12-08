@@ -25,12 +25,15 @@ export type BlastSendPayload = {
   message?: string;
   title?: string;
   url?: string;
+  variants?: string[];
 };
 
 type BlastResult = {
   targeted: number;
   succeeded: number;
   failed: number;
+  campaignId?: string;
+  status?: string;
 };
 
 const CHANNELS: GuestBlastChannel[] = ["whatsapp", "telegram", "wallet", "webpush"];
@@ -40,6 +43,10 @@ function channelTitleKey(channel: GuestBlastChannel): string {
   if (channel === "telegram") return "loyalty.telegramComposeTitle";
   if (channel === "wallet") return "loyalty.walletComposeTitle";
   return "loyalty.webpushComposeTitle";
+}
+
+function estimateMinutes(count: number): number {
+  return Math.max(1, Math.ceil((count * 18) / 60));
 }
 
 export function LoyaltyMemberBlastModals({
@@ -73,11 +80,15 @@ export function LoyaltyMemberBlastModals({
 }) {
   const { t } = useI18n();
   const [message, setMessage] = useState("");
+  const [variant2, setVariant2] = useState("");
+  const [variant3, setVariant3] = useState("");
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
 
   useEffect(() => {
     setMessage("");
+    setVariant2("");
+    setVariant3("");
     setTitle("");
     setUrl("");
   }, [composeChannel]);
@@ -150,9 +161,13 @@ export function LoyaltyMemberBlastModals({
               {composeChannel ? t(channelTitleKey(composeChannel)) : ""}
             </DialogTitle>
             <DialogDescription>
-              {t("loyalty.blastComposeHint", {
-                count: String(composeReachable),
-              })}
+              {composeChannel === "whatsapp"
+                ? t("loyalty.whatsappComposeHint", {
+                    count: String(composeReachable),
+                  })
+                : t("loyalty.blastComposeHint", {
+                    count: String(composeReachable),
+                  })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
@@ -190,27 +205,68 @@ export function LoyaltyMemberBlastModals({
                 </div>
               </>
             ) : composeChannel ? (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="blast-message">
-                  {composeChannel === "wallet"
-                    ? t("loyalty.walletMessage")
-                    : t("loyalty.whatsappMessage")}
-                </Label>
-                <Textarea
-                  id="blast-message"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  rows={4}
-                  maxLength={composeChannel === "wallet" ? 256 : 4096}
-                  placeholder={
-                    composeChannel === "telegram"
-                      ? t("loyalty.telegramMessagePlaceholder")
-                      : composeChannel === "wallet"
-                        ? t("loyalty.walletMessagePlaceholder")
-                        : t("loyalty.whatsappMessagePlaceholder")
-                  }
-                />
-              </div>
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="blast-message">
+                    {composeChannel === "wallet"
+                      ? t("loyalty.walletMessage")
+                      : t("loyalty.whatsappMessage")}
+                  </Label>
+                  <Textarea
+                    id="blast-message"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={4}
+                    maxLength={composeChannel === "wallet" ? 256 : 4096}
+                    placeholder={
+                      composeChannel === "telegram"
+                        ? t("loyalty.telegramMessagePlaceholder")
+                        : composeChannel === "wallet"
+                          ? t("loyalty.walletMessagePlaceholder")
+                          : t("loyalty.whatsappMessagePlaceholder")
+                    }
+                  />
+                </div>
+                {composeChannel === "whatsapp" ? (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      {t("loyalty.blastPlaceholdersHint")}
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="blast-variant-2">
+                        {t("loyalty.blastVariantLabel", { n: "2" })}
+                      </Label>
+                      <Textarea
+                        id="blast-variant-2"
+                        value={variant2}
+                        onChange={(e) => setVariant2(e.target.value)}
+                        rows={3}
+                        maxLength={4096}
+                        placeholder={t("loyalty.blastVariantPlaceholder")}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="blast-variant-3">
+                        {t("loyalty.blastVariantLabel", { n: "3" })}
+                      </Label>
+                      <Textarea
+                        id="blast-variant-3"
+                        value={variant3}
+                        onChange={(e) => setVariant3(e.target.value)}
+                        rows={3}
+                        maxLength={4096}
+                        placeholder={t("loyalty.blastVariantPlaceholder")}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("loyalty.blastEta", {
+                        minutes: String(estimateMinutes(composeReachable)),
+                        count: String(composeReachable),
+                      })}
+                    </p>
+                  </>
+                ) : null}
+              </>
             ) : null}
 
             {sendError ? (
@@ -221,11 +277,15 @@ export function LoyaltyMemberBlastModals({
             {sendResult ? (
               <Alert>
                 <AlertDescription>
-                  {t("loyalty.whatsappSendResult", {
-                    targeted: String(sendResult.targeted),
-                    succeeded: String(sendResult.succeeded),
-                    failed: String(sendResult.failed),
-                  })}
+                  {sendResult.campaignId && sendResult.status === "sending"
+                    ? t("loyalty.blastQueued", {
+                        targeted: String(sendResult.targeted),
+                      })
+                    : t("loyalty.whatsappSendResult", {
+                        targeted: String(sendResult.targeted),
+                        succeeded: String(sendResult.succeeded),
+                        failed: String(sendResult.failed),
+                      })}
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -239,9 +299,14 @@ export function LoyaltyMemberBlastModals({
               disabled={sending || composeReachable === 0 || !composeChannel}
               onClick={() => {
                 if (!composeChannel) return;
+                const variants =
+                  composeChannel === "whatsapp"
+                    ? [variant2, variant3].map((v) => v.trim()).filter(Boolean)
+                    : undefined;
                 onSend({
                   channel: composeChannel,
                   message,
+                  ...(variants && variants.length > 0 ? { variants } : {}),
                   ...(composeChannel === "webpush" ? { title, url } : {}),
                 });
               }}

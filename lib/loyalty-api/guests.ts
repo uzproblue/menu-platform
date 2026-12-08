@@ -63,6 +63,9 @@ export type WhatsappBlastResponse = {
   succeeded: number;
   failed: number;
   errors: Array<{ guestId: string; message: string }>;
+  /** Present when WhatsApp delivery runs in the background. */
+  campaignId?: string;
+  status?: string;
 };
 
 export type GuestBlastChannel = "whatsapp" | "telegram" | "wallet" | "webpush";
@@ -101,6 +104,7 @@ export async function sendGuestBlastWithAuthServer(
     title?: string;
     url?: string;
     locationId?: string;
+    variants?: string[];
   },
 ) {
   return loyaltyApiJson<GuestBlastResponse>({
