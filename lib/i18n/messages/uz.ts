@@ -1155,6 +1155,7 @@ export const uzMessages: Messages = {
   "restaurantDetail.stopListedBadge": "Stop-list",
   "restaurantDetail.stopListedHint":
     "Mehmon menyusida iiko stop-list bilan yashirilgan (nashr tugmasi o‘zgarmaydi).",
+  "restaurantDetail.catalogPriceHint": "Katalog: {price} {currency}",
   "restaurantDetail.exportAgeLabel": "Mehmon snaypsi: {age}",
   "restaurantDetail.exportAgeUnknown": "Mehmon snaypsi: hali nashr etilmagan",
   "restaurantDetail.exportAgeStale":

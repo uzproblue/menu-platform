@@ -1170,6 +1170,7 @@ export const ruMessages: Messages = {
   "restaurantDetail.stopListedBadge": "Стоп-лист",
   "restaurantDetail.stopListedHint":
     "Скрыто в гостевом меню стоп-листом iiko (переключатель публикации не меняется).",
+  "restaurantDetail.catalogPriceHint": "Каталог: {price} {currency}",
   "restaurantDetail.exportAgeLabel": "Гостевой снимок: {age}",
   "restaurantDetail.exportAgeUnknown": "Гостевой снимок: ещё не опубликован",
   "restaurantDetail.exportAgeStale":

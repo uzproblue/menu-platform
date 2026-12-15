@@ -1158,6 +1158,7 @@ export const enMessages: Messages = {
   "restaurantDetail.stopListedBadge": "Stop list",
   "restaurantDetail.stopListedHint":
     "Hidden on the guest menu by the iiko stop list (staff publish toggle unchanged).",
+  "restaurantDetail.catalogPriceHint": "Catalog: {price} {currency}",
   "restaurantDetail.exportAgeLabel": "Guest snapshot: {age}",
   "restaurantDetail.exportAgeUnknown": "Guest snapshot: not published yet",
   "restaurantDetail.exportAgeStale": "Guest snapshot is older than 24 hours — publish a fresh snapshot.",
