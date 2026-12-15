@@ -477,20 +477,43 @@ export function EditLocationCategoryModal({
                           </span>
                         </span>
                       </label>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          aria-label={t("restaurants.newWizard.locationPrice")}
-                          className="w-24 rounded-lg border border-foreground/15 bg-background/80 px-2.5 py-2 text-right text-sm text-foreground outline-none ring-offset-background placeholder:text-foreground/40 focus:border-foreground/30 focus:ring-2 focus:ring-foreground/20 disabled:opacity-50"
-                          value={row.price}
-                          onChange={(e) => setRowPrice(item.id, e.target.value)}
-                          disabled={!row.checked || saving}
-                          placeholder="0"
-                        />
-                        <span className="rounded-md border border-foreground/15 px-1.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/65">
-                          {currency}
-                        </span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={t("restaurants.newWizard.locationPrice")}
+                            className="w-24 rounded-lg border border-foreground/15 bg-background/80 px-2.5 py-2 text-right text-sm text-foreground outline-none ring-offset-background placeholder:text-foreground/40 focus:border-foreground/30 focus:ring-2 focus:ring-foreground/20 disabled:opacity-50"
+                            value={row.price}
+                            onChange={(e) => setRowPrice(item.id, e.target.value)}
+                            disabled={!row.checked || saving}
+                            placeholder="0"
+                          />
+                          <span className="rounded-md border border-foreground/15 px-1.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/65">
+                            {currency}
+                          </span>
+                        </div>
+                        {(() => {
+                          const catalogAmount =
+                            getMatchingCatalogPrices(item, currency)[0]?.price?.trim() ??
+                            "";
+                          const locationAmount = row.price.trim();
+                          if (
+                            !catalogAmount ||
+                            !locationAmount ||
+                            catalogAmount === locationAmount
+                          ) {
+                            return null;
+                          }
+                          return (
+                            <span className="max-w-[11rem] text-right text-[10px] text-foreground/45">
+                              {t("restaurantDetail.catalogPriceHint", {
+                                price: catalogAmount,
+                                currency,
+                              })}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                     {row.checked ? (
