@@ -257,6 +257,8 @@ export type LocationMenuItemRow = {
   categoryId?: string;
   price: string;
   enabled: boolean;
+  /** True when iiko stop list currently hides the item from guests. */
+  posStopListed?: boolean;
   grammUseDefault?: boolean;
   globalGramm?: string;
   gramm?: string;

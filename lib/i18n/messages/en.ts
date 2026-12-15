@@ -1155,6 +1155,12 @@ export const enMessages: Messages = {
   "restaurantDetail.menuEmptyHint":
     "Nothing to show here until you publish a menu from the location wizard.",
   "restaurantDetail.menuHeading": "Menu",
+  "restaurantDetail.stopListedBadge": "Stop list",
+  "restaurantDetail.stopListedHint":
+    "Hidden on the guest menu by the iiko stop list (staff publish toggle unchanged).",
+  "restaurantDetail.exportAgeLabel": "Guest snapshot: {age}",
+  "restaurantDetail.exportAgeUnknown": "Guest snapshot: not published yet",
+  "restaurantDetail.exportAgeStale": "Guest snapshot is older than 24 hours — publish a fresh snapshot.",
   "restaurantDetail.metaDescription": "Location details and published menu",
   "restaurantDetail.editCategoryItemsButton": "Edit",
   "restaurantDetail.editCategoryItemsAria": "Edit items in {name}",
