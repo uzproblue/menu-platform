@@ -829,11 +829,39 @@ export function isLocationExportStrict(): boolean {
 }
 
 /** Shape for `locationExport` on settings API JSON responses. */
-export function toLocationExportApiField(result: LocationExportResult):
-  | { ok: true; publicUrl: string; purge: LocationSnapshotPurgeDetail }
+export function toLocationExportApiField(
+  result: LocationExportResult,
+  extras?: { exportedAt?: string | null },
+):
+  | {
+      ok: true;
+      publicUrl: string;
+      purge: LocationSnapshotPurgeDetail;
+      exportedAt?: string;
+    }
   | { ok: false; message: string } {
   if (result.ok) {
-    return { ok: true, publicUrl: result.publicUrl, purge: result.purge };
+    const exportedAt = extras?.exportedAt?.trim();
+    return {
+      ok: true,
+      publicUrl: result.publicUrl,
+      purge: result.purge,
+      ...(exportedAt ? { exportedAt } : {}),
+    };
   }
   return { ok: false, message: result.message };
+}
+
+/** Read guest CDN snapshot `exportedAt` from R2 (null if missing). */
+export async function readLocationPublicExportExportedAt(
+  locationId: string,
+): Promise<string | null> {
+  try {
+    const snapshot = await getLocationPublicExportFromR2(locationId);
+    const at = snapshot?.exportedAt?.trim();
+    return at?.length ? at : null;
+  } catch (err) {
+    console.warn("[readLocationPublicExportExportedAt] failed", locationId, err);
+    return null;
+  }
 }

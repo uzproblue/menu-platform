@@ -196,15 +196,24 @@ export function GlobalMenuItemRow({
           ) : null}
 
           <div className="absolute left-2 top-2 z-10 flex flex-wrap items-center gap-1.5 sm:left-3 sm:top-3">
-            <span
-              className={`pointer-events-auto rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 backdrop-blur-sm ${
-                active
-                  ? "bg-emerald-500/20 text-emerald-800 ring-emerald-500/30 dark:text-emerald-200"
-                  : "bg-red-600/90 text-white ring-red-700/50 shadow-sm shadow-red-500/30"
-              }`}
-            >
-              {active ? t("global.enabled") : t("global.disabled")}
-            </span>
+            {item.posStopListed ? (
+              <span
+                className="pointer-events-auto rounded-full bg-amber-600/95 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white ring-1 ring-amber-700/50 shadow-sm"
+                title={t("restaurantDetail.stopListedHint")}
+              >
+                {t("restaurantDetail.stopListedBadge")}
+              </span>
+            ) : (
+              <span
+                className={`pointer-events-auto rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 backdrop-blur-sm ${
+                  active
+                    ? "bg-emerald-500/20 text-emerald-800 ring-emerald-500/30 dark:text-emerald-200"
+                    : "bg-red-600/90 text-white ring-red-700/50 shadow-sm shadow-red-500/30"
+                }`}
+              >
+                {active ? t("global.enabled") : t("global.disabled")}
+              </span>
+            )}
             {item.tags?.length
               ? item.tags.slice(0, 2).map((tag) => (
                   <span

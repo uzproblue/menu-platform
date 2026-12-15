@@ -223,6 +223,7 @@ function buildLocationDisplayItem(
     id: row.menuItemId,
     name: catalogItem?.name ?? row.menuItemId,
     locationEnabled: row.enabled,
+    posStopListed: row.posStopListed === true,
     prices: [
       {
         id: `local-${row.menuItemId}`,
@@ -303,6 +304,9 @@ export function RestaurantDetailClient({
   });
 
   const [isPublishingSnapshot, setIsPublishingSnapshot] = useState(false);
+  const [guestExportExportedAt, setGuestExportExportedAt] = useState<
+    string | null
+  >(null);
   const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
   const [selectedCloneSourceId, setSelectedCloneSourceId] = useState<string>("catalog");
   const [isCloningMenu, setIsCloningMenu] = useState(false);
@@ -713,6 +717,7 @@ export function RestaurantDetailClient({
       {
         price: string;
         enabled: boolean;
+        posStopListed?: boolean;
         grammUseDefault?: boolean;
         gramm?: string;
         imageUseDefault?: boolean;
@@ -729,6 +734,7 @@ export function RestaurantDetailClient({
         out[row.menuItemId] = {
           price: normalized,
           enabled: row.enabled,
+          posStopListed: row.posStopListed === true,
           grammUseDefault: row.grammUseDefault,
           gramm: row.gramm,
           imageUseDefault: row.imageUseDefault,
@@ -993,6 +999,50 @@ export function RestaurantDetailClient({
     [enabledSectionIds, menuTab, restaurant.id, t],
   );
 
+  const refreshGuestExportMeta = useCallback(async () => {
+    try {
+      const res = await fetch(
+        `/api/settings/locations/${encodeURIComponent(restaurant.id)}/export-meta`,
+        { method: "GET" },
+      );
+      const body = (await tryReadJson(res)) as { exportedAt?: string | null } | null;
+      if (!res.ok) return;
+      const at =
+        typeof body?.exportedAt === "string" && body.exportedAt.trim()
+          ? body.exportedAt.trim()
+          : null;
+      setGuestExportExportedAt(at);
+    } catch {
+      /* ignore meta fetch errors */
+    }
+  }, [restaurant.id]);
+
+  useEffect(() => {
+    void refreshGuestExportMeta();
+  }, [refreshGuestExportMeta]);
+
+  const guestExportAgeLabel = useMemo(() => {
+    if (!guestExportExportedAt) return t("restaurantDetail.exportAgeUnknown");
+    const ms = Date.parse(guestExportExportedAt);
+    if (!Number.isFinite(ms)) return t("restaurantDetail.exportAgeUnknown");
+    const ageMs = Date.now() - ms;
+    const hours = Math.max(0, Math.round(ageMs / (60 * 60 * 1000)));
+    const age =
+      hours < 1
+        ? "<1h"
+        : hours < 48
+          ? `${hours}h`
+          : `${Math.round(hours / 24)}d`;
+    return t("restaurantDetail.exportAgeLabel").replace("{age}", age);
+  }, [guestExportExportedAt, t]);
+
+  const guestExportIsStale = useMemo(() => {
+    if (!guestExportExportedAt) return false;
+    const ms = Date.parse(guestExportExportedAt);
+    if (!Number.isFinite(ms)) return false;
+    return Date.now() - ms > 24 * 60 * 60 * 1000;
+  }, [guestExportExportedAt]);
+
   const handlePublishSnapshot = useCallback(async () => {
     setIsPublishingSnapshot(true);
     const toastId = "publish-snapshot-" + Date.now();
@@ -1012,6 +1062,18 @@ export function RestaurantDetailClient({
         });
         return;
       }
+      const exportBody = body as {
+        exportedAt?: string | null;
+        locationExport?: { exportedAt?: string };
+      } | null;
+      const at =
+        (typeof exportBody?.exportedAt === "string" &&
+          exportBody.exportedAt.trim()) ||
+        (typeof exportBody?.locationExport?.exportedAt === "string" &&
+          exportBody.locationExport.exportedAt.trim()) ||
+        null;
+      if (at) setGuestExportExportedAt(at);
+      else void refreshGuestExportMeta();
       const exportWarning = readLocationExportWarning(body, t);
       upsertToast({
         id: toastId,
@@ -1029,7 +1091,7 @@ export function RestaurantDetailClient({
     } finally {
       setIsPublishingSnapshot(false);
     }
-  }, [restaurant.id, upsertToast]);
+  }, [refreshGuestExportMeta, restaurant.id, t, upsertToast]);
 
   const handleCloneMenu = useCallback(async () => {
     setIsCloningMenu(true);
@@ -1206,9 +1268,23 @@ export function RestaurantDetailClient({
 
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            {t("restaurantDetail.menuHeading")}
-          </h2>
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              {t("restaurantDetail.menuHeading")}
+            </h2>
+            <p
+              className={`text-xs ${
+                guestExportIsStale
+                  ? "font-medium text-amber-700 dark:text-amber-300"
+                  : "text-foreground/50"
+              }`}
+              title={guestExportExportedAt ?? undefined}
+            >
+              {guestExportIsStale
+                ? t("restaurantDetail.exportAgeStale")
+                : guestExportAgeLabel}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

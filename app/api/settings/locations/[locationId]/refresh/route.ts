@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth-options";
 import {
+  readLocationPublicExportExportedAt,
   syncAndPurgeLocationPublicExport,
   toLocationExportApiField,
 } from "@/lib/sync-location-public-export";
@@ -53,11 +54,14 @@ export async function POST(
       action: "manual_refresh",
     });
 
+    const exportedAt = await readLocationPublicExportExportedAt(trimmedId);
+
     return NextResponse.json(
       {
         ok: true,
         message: "Location menu refreshed and cache purged successfully",
-        locationExport: toLocationExportApiField(result),
+        locationExport: toLocationExportApiField(result, { exportedAt }),
+        exportedAt,
       },
       { status: 200 },
     );

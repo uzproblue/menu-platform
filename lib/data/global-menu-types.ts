@@ -27,6 +27,8 @@ export type MenuItem = {
   active?: boolean;
   /** Per-location publish toggle (restaurant detail); independent of global `active`. */
   locationEnabled?: boolean;
+  /** When true, guest menu hides the item via iiko stop list (`posStopListed`). */
+  posStopListed?: boolean;
   image?: string;
   /** Bunny Stream video GUID for showcase video. */
   videoId?: string;

@@ -28,6 +28,7 @@ export type EditLocationCategoryRow = {
 export type PublishedLocationItemState = {
   price: string;
   enabled: boolean;
+  posStopListed?: boolean;
   grammUseDefault?: boolean;
   gramm?: string;
   imageUseDefault?: boolean;
@@ -453,8 +454,18 @@ export function EditLocationCategoryModal({
                           )}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium text-foreground">
-                            {item.name}
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="block text-sm font-medium text-foreground">
+                              {item.name}
+                            </span>
+                            {publishedByItemId?.[item.id]?.posStopListed ? (
+                              <span
+                                className="rounded-full bg-amber-600/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                                title={t("restaurantDetail.stopListedHint")}
+                              >
+                                {t("restaurantDetail.stopListedBadge")}
+                              </span>
+                            ) : null}
                           </span>
                           {item.description ? (
                             <span className="mt-0.5 line-clamp-2 block text-xs text-foreground/55">

@@ -1167,6 +1167,13 @@ export const ruMessages: Messages = {
   "restaurantDetail.menuEmptyHint":
     "Здесь появится меню после публикации в мастере настройки локации.",
   "restaurantDetail.menuHeading": "Меню",
+  "restaurantDetail.stopListedBadge": "Стоп-лист",
+  "restaurantDetail.stopListedHint":
+    "Скрыто в гостевом меню стоп-листом iiko (переключатель публикации не меняется).",
+  "restaurantDetail.exportAgeLabel": "Гостевой снимок: {age}",
+  "restaurantDetail.exportAgeUnknown": "Гостевой снимок: ещё не опубликован",
+  "restaurantDetail.exportAgeStale":
+    "Гостевой снимок старше 24 часов — опубликуйте свежий снимок.",
   "restaurantDetail.metaDescription": "Данные локации и опубликованное меню",
   "restaurantDetail.editCategoryItemsButton": "Редактировать",
   "restaurantDetail.editCategoryItemsAria": "Редактировать позиции в «{name}»",

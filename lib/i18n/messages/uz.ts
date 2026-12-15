@@ -1152,6 +1152,13 @@ export const uzMessages: Messages = {
   "restaurantDetail.menuEmptyHint":
     "Lokatsiya ustasi orqali menyu nashr qilinguncha bu yerda hech narsa ko'rinmaydi.",
   "restaurantDetail.menuHeading": "Menyu",
+  "restaurantDetail.stopListedBadge": "Stop-list",
+  "restaurantDetail.stopListedHint":
+    "Mehmon menyusida iiko stop-list bilan yashirilgan (nashr tugmasi o‘zgarmaydi).",
+  "restaurantDetail.exportAgeLabel": "Mehmon snaypsi: {age}",
+  "restaurantDetail.exportAgeUnknown": "Mehmon snaypsi: hali nashr etilmagan",
+  "restaurantDetail.exportAgeStale":
+    "Mehmon snaypsi 24 soatdan eski — yangi snayps nashr qiling.",
   "restaurantDetail.metaDescription": "Lokatsiya ma'lumotlari va nashr etilgan menyu",
   "restaurantDetail.editCategoryItemsButton": "Tahrirlash",
   "restaurantDetail.editCategoryItemsAria": "«{name}» bo'limidagi taomlarni tahrirlash",
